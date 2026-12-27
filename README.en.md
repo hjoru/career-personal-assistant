@@ -352,3 +352,7 @@ scripts/
   build-skills.mjs   Bundles skills/ into artifact/skills.js
 docs/screenshots/    README screenshots (sample data; en/ for English)
 ```
+
+## License
+
+[MIT](LICENSE): free to use, modify, distribute and use commercially, as long as the copyright notice is kept.

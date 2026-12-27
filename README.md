@@ -353,3 +353,7 @@ scripts/
   build-skills.mjs   把 skills/ 打包成 artifact/skills.js
 docs/screenshots/    README 的截圖（範例資料；en/ 是英文版）
 ```
+
+## 授權
+
+[MIT](LICENSE)：可以自由使用、修改、商用和轉發，保留版權聲明即可。
