@@ -773,10 +773,6 @@ details summary{cursor:pointer}
         <select id="ls-remote" aria-label="工作型態"><option value="">不限型態</option><option value="2">遠端</option><option value="3">混合</option><option value="1">到辦公室</option></select>
       </div>
       <div class="row" id="ls-links" style="gap:8px;flex-wrap:wrap;margin-top:10px"></div>
-      <div style="margin-top:12px;background:var(--sunk);border-radius:18px;padding:14px 16px">
-        <div class="row" style="gap:10px"><button class="btn pri" type="button" id="ls-chrome">讓 Claude in Chrome 搜尋並抓回來</button><span class="cap" id="ls-chrome-status" style="margin:0"></span></div>
-        <p class="cap" style="margin:8px 0 0">按下去會複製一段指令（用上面的關鍵字、地點和篩選）。到 Chrome 打開 Claude 側邊欄貼上，它會用你登入的 LinkedIn 搜尋、讀每個職缺，直接收進下面的職缺板，收到後這裡會自動評分。這個頁面沒辦法自己啟動擴充功能，所以貼上那一步要你來。</p>
-      </div>
       <p class="cap" id="ls-more" style="margin:8px 0 0"></p>
     </div>
 
@@ -1043,7 +1039,7 @@ details summary{cursor:pointer}
         <label class="f">每週追蹤的 Google 試算表連結
           <input type="text" id="st-sheet" placeholder="https://docs.google.com/spreadsheets/d/…/edit"></label>
         <label class="f">追蹤分頁名稱<input type="text" id="st-tab" placeholder="5週追蹤"></label>
-        <label class="f">職缺搜尋關鍵字（給 Claude in Chrome，不填就用目標職稱）<input type="text" id="st-kw" placeholder="backend engineer, data engineer"></label>
+        <label class="f">LinkedIn 搜尋關鍵字（不填就用目標職稱）<input type="text" id="st-kw" placeholder="backend engineer, data engineer"></label>
       </div>
       <p class="cap" style="margin-top:10px">試算表必須是原生 Google 試算表：在雲端硬碟打開 weekly_plan.xlsx →「檔案 → 另存為 Google 試算表」，再貼上新檔的連結。</p>
       <div class="row"><button class="btn pri" type="submit">儲存設定</button><span class="cap" id="st-status" style="margin:0"></span></div>

@@ -55,7 +55,7 @@
 | **工作戰績** | 隨手記工作成果，Claude 整理成 STAR 故事和履歷條目；可以附檔、從檔案或 Claude 對話一次找出多筆 |
 | **機會追蹤** | 每家公司一列；指定日期區間從 Gmail 讀面試邀約、感謝信、拒絕信，比對後提出更新 |
 | **重要面談復盤** | 面試或績效面談、薪資談判等重要面談後用說的，Claude 整理成復盤、逐題回饋與更好的答法；統計弱項題型；可以匯入以前的筆記 |
-| **職缺與公司** | 找新職缺（LinkedIn、Claude in Chrome、Gmail 通知信）並評分；職缺板管理每個職缺的狀態；每個職缺請 Claude 做適配分析；公司研究與面試題庫。[詳細介紹 ↓](#職缺與公司研究) |
+| **職缺與公司** | 找新職缺（LinkedIn 搜尋連結、Gmail 通知信）並評分；職缺板管理每個職缺的狀態；每個職缺請 Claude 做適配分析；公司研究與面試題庫。[詳細介紹 ↓](#職缺與公司研究) |
 | **模擬演練** | Claude 當面試官，用語音一題一題問、會追問，結束後逐題 STAR 回饋；可選面試官角色和嚴苛程度，每輪自動存檔、可以暫停之後接著練。[詳細介紹 ↓](#模擬演練) |
 | **我的檔案** | 上傳履歷、寫想找的工作、選 Claude 模型、換模型後重新分析全部資料；查看與修改每個分析功能的 AI 指示。[詳細介紹 ↓](#ai-指示skills) |
 
@@ -81,7 +81,6 @@
 ![找新職缺](docs/screenshots/company.png)
 
 - **LinkedIn 搜尋**：輸入關鍵字和地點，一鍵開好幾個 LinkedIn 搜尋分頁。
-- **讓 Claude in Chrome 搜尋並抓回來**：Claude 會在你的 Chrome 搜尋 LinkedIn，把職缺和職缺描述收回職缺板。收到後自動評分。
 - **讀 Gmail 職缺通知信**：整理最近 3 天 LinkedIn 和 Cake 的職缺通知信。
 - Cake、Yourator、104 也有搜尋連結，看到想要的職缺可以用職缺板的「＋ 加一個職缺」收進來。
 - 收進來的職缺都由 Claude 依你的求職檔案打 0–100 分，附一句理由。
@@ -317,7 +316,7 @@
 |---|---|
 | 從 Gmail 更新機會追蹤、讀職缺通知信 | 在 claude.ai 的「設定 → 連接器」連上 **Gmail** |
 | 從 Google 試算表匯入每週追蹤 | 在 claude.ai 連上 **Google Sheets**，到「我的檔案 → 其他設定」貼上試算表連結 |
-| 讓 Claude 搜尋 LinkedIn 並抓回職缺、同步 LeetCode、匯入 claude.ai 分享連結 | 安裝 [Claude in Chrome](https://claude.ai/chrome)。頁面會給你一段指令，貼到 Chrome 的 Claude 側邊欄執行，結果會自動寫回職涯秘書 |
+| 同步 LeetCode、匯入 claude.ai 分享連結 | 安裝 [Claude in Chrome](https://claude.ai/chrome)。頁面會給你一段指令，貼到 Chrome 的 Claude 側邊欄執行，結果會自動寫回職涯秘書 |
 | 語音模擬演練、用說的復盤 | 用 Chrome 或新版 Claude 桌面版打開 artifact，允許麥克風 |
 
 ### 之後要更新版本

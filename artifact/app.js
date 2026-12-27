@@ -170,7 +170,7 @@
       fillResume();
       renderAll();
     });
-    watchCollection("jobs", (rows) => { S.jobs = rows; lsArrived(); });
+    watchCollection("jobs", (rows) => { S.jobs = rows; });
     watchCollection("lcdaily", (rows) => (S.lcHist = rows));
     watchCollection("tracker", (rows) => { S.track = rows; computeWeeks(); });
     watchCollection("wins", (rows) => (S.wins = rows.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""))));
@@ -619,55 +619,11 @@ ${PLAN_FORMAT}`;
 
   // LinkedIn 搜尋連結（用一般 <a> 開在瀏覽器，不經過 Claude）
   const LS = { touched: false };
-  // Claude in Chrome 收進新職缺後：顯示數量，停 20 秒沒有新的就自動評分
-  function lsArrived() {
-    if (!LS.waitSince || !LS.seen) return;
-    const fresh = S.jobs.filter((j) => !LS.seen.has(j.id) && j.source === "linkedin");
-    if (!fresh.length) return;
-    $("ls-chrome-status").textContent = `Claude in Chrome 已經收進 ${fresh.length} 個職缺…`;
-    JB2.tab = "fresh";
-    clearTimeout(LS.scoreTimer);
-    LS.scoreTimer = setTimeout(async () => {
-      if (!S.jobs.some((j) => j.score == null && j.status !== "dismissed")) return;
-      $("ls-chrome-status").textContent = `收進 ${fresh.length} 個職缺，Claude 正在評分…`;
-      await scoreJobs();
-      $("ls-chrome-status").textContent = `收進 ${fresh.length} 個職缺並評好分數了，看下面職缺板的「近 3 天新的」。`;
-      LS.waitSince = 0; LS.seen = null;
-    }, 20000);
-  }
   function lsDefaults() {
     if (LS.touched) return;
     const kw = S.settings.keywords || S.settings.target?.roles || "";
     if (document.activeElement?.id !== "ls-kw") $("ls-kw").value = kw;
     if (document.activeElement?.id !== "ls-loc") $("ls-loc").value = (S.settings.target?.loc || "台灣").split(/[,，、/]/)[0].trim();
-  }
-  // 交給 Claude in Chrome：用使用者登入的 LinkedIn 搜尋，把職缺直接寫進 jobs
-  function lsQuery() {
-    const kws = $("ls-kw").value.split(/[,，、;；\n]+/).map((x) => x.trim()).filter(Boolean).slice(0, 8);
-    const loc = $("ls-loc").value.trim();
-    const LOCS = { 台灣: "Taiwan", 臺灣: "Taiwan", 台北: "Taipei, Taiwan", 臺北: "Taipei, Taiwan", 台北市: "Taipei, Taiwan", 新北: "New Taipei City, Taiwan", 新竹: "Hsinchu, Taiwan", 台中: "Taichung, Taiwan", 臺中: "Taichung, Taiwan", 台南: "Tainan, Taiwan", 高雄: "Kaohsiung, Taiwan", 桃園: "Taoyuan, Taiwan" };
-    const t = $("ls-time").value, wt = $("ls-remote").value;
-    const url = (k) => {
-      const p = new URLSearchParams({ keywords: k });
-      if (loc) p.set("location", LOCS[loc] || loc);
-      if (t) p.set("f_TPR", t);
-      if (wt) p.set("f_WT", wt);
-      return `https://www.linkedin.com/jobs/search/?${p}`;
-    };
-    return { kws, url };
-  }
-  function linkedinChromePrompt() {
-    const { kws, url } = lsQuery();
-    return `請用我的 Chrome（我已登入 LinkedIn）幫我搜尋職缺，收進我的「職涯秘書」Artifact 的資料庫：
-1. 依序打開這些 LinkedIn 搜尋結果頁：
-${kws.map((k) => `   - ${url(k)}`).join("\n")}
-2. 每個搜尋讀前 25 筆結果（需要的話往下捲讓清單載入）。點開每個職缺，讀右側的職缺描述。
-3. 每個職缺寫進 Artifact 資料庫的 collection「jobs」，一個職缺一份文件：
-   - 文件 id：linkedin-<職缺 ID>（網址 /jobs/view/<數字> 或 currentJobId=<數字> 的那串數字），已存在就跳過，不要覆蓋
-   - 欄位：source: "linkedin"、title、company、location、url（https://www.linkedin.com/jobs/view/<職缺 ID>/）、salary（有寫才填，沒有就空字串）、tags（工作型態、年資要求等，逗號分隔字串）、jd（職缺描述重點，最多 3000 字）、foundAt: "${JH.today()}"、status: "new"
-   - 不要填 score，職涯秘書會依我的求職檔案評分
-4. 只讀資料，不要按應徵、儲存、追蹤或傳訊息，也不要改 LinkedIn 上的任何設定。
-5. 最後告訴我每個關鍵字收了幾筆、跳過幾筆。`;
   }
   function renderLinkedinLinks() {
     const kws = $("ls-kw").value.split(/[,，、;；\n]+/).map((x) => x.trim()).filter(Boolean).slice(0, 8);
@@ -4272,15 +4228,6 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
   // LinkedIn 搜尋
   for (const id of ["ls-kw", "ls-loc"]) $(id).addEventListener("input", () => { LS.touched = true; renderLinkedinLinks(); });
   for (const id of ["ls-time", "ls-remote"]) $(id).addEventListener("change", renderLinkedinLinks);
-  $("ls-chrome").addEventListener("click", () => {
-    const st = $("ls-chrome-status");
-    if (!lsQuery().kws.length) return (st.textContent = "先輸入關鍵字。");
-    LS.waitSince = Date.now();
-    LS.seen = new Set(S.jobs.map((j) => j.id));
-    navigator.clipboard?.writeText(linkedinChromePrompt())
-      .then(() => (st.textContent = "已複製。到 Chrome 打開 Claude 側邊欄貼上執行，收到的職缺會出現在下面並自動評分。"))
-      .catch(() => (st.textContent = "沒辦法自動複製，請再按一次。"));
-  });
   // 求職任務
   $("pn-rows").addEventListener("input", (e) => {
     const k = e.target.dataset.k;
