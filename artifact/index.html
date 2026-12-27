@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>職涯秘書 Career Personal Assistant</title>
+<script src="i18n-en.js"></script>
+<script src="i18n.js"></script>
 <meta name="claude:search" content="職涯秘書 Career Personal Assistant：個人職涯助理。找職缺並依個人檔案評分、追蹤投遞與面試等機會、分析每個職缺、研究公司與整理面試題庫、記錄工作戰績、復盤，並用語音模擬演練面試。淺灰底、大圓角白色卡片、深藍斜紋重點卡與亮橘強調色的行動 App 風格，分成總覽、每週目標、技能練習、工作戰績、機會追蹤、重要面談復盤、職缺與公司、模擬演練與我的檔案。也可稱為求職秘書、求職追蹤器、面試準備工具、career personal assistant、job search tracker">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
@@ -41,18 +43,20 @@ textarea{width:100%;min-height:110px;border-radius:var(--r-sm);line-height:1.6}
 
 /* 頂部與導覽 */
 .strip{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
-.strip-in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.strip-in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:10px 12px;flex-wrap:nowrap}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .logo{width:38px;height:38px;border-radius:11px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:17px}
 .brand small{display:block;font-size:12px;color:var(--muted);line-height:1.2}
 .brand b{display:block;font-size:16px;line-height:1.2}
-nav{display:flex;gap:2px;background:var(--card);padding:5px;border-radius:999px;box-shadow:var(--shadow);max-width:100%;overflow-x:auto;scrollbar-width:none}
+nav{display:flex;min-width:0;gap:2px;background:var(--card);padding:5px;border-radius:999px;box-shadow:var(--shadow);max-width:100%;overflow-x:auto;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
 nav a{flex:none}
-nav a{color:var(--sub);text-decoration:none;padding:7px 12px;border-radius:999px;font-size:14px;font-weight:600;min-height:38px;display:flex;align-items:center;gap:7px}
+nav a{color:var(--sub);text-decoration:none;padding:7px 10px;border-radius:999px;font-size:14px;font-weight:600;min-height:38px;display:flex;align-items:center;gap:7px}
 nav a svg{width:18px;height:18px;flex:none}
 nav a:hover{color:var(--fg)}
 nav a[aria-current=page]{background:var(--fg);color:var(--bg)}
+.lang-btn{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:0;background:var(--card);box-shadow:var(--shadow);color:var(--fg);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.lang-btn:hover{color:var(--accent,#ff5a1f)}
 @media(max-width:860px){
   .strip{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
   nav{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;max-width:calc(100vw - 20px);z-index:6;padding:6px;gap:2px;box-shadow:0 8px 30px rgba(20,22,26,.14)}
@@ -315,16 +319,17 @@ details summary{cursor:pointer}
   <div class="strip-in">
     <div class="brand"><span class="logo" aria-hidden="true">職</span><div><small id="greet">你好</small><b>職涯秘書</b></div></div>
     <nav aria-label="主選單">
-      <a href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>總覽</span></a>
-      <a href="#plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8.5 9l1.5 1.5L13 7.5M8.5 15l1.5 1.5 3-3M15.5 9.5h1M15.5 15.5h1"/></svg><span>每週目標</span></a>
-      <a href="#leetcode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><span>技能練習</span></a>
-      <a href="#wins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg><span>工作戰績</span></a>
-      <a href="#pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="4.5" height="16" rx="1.5"/><rect x="10" y="4" width="4.5" height="11" rx="1.5"/><rect x="16.5" y="4" width="4.5" height="7" rx="1.5"/></svg><span>機會追蹤</span></a>
-      <a href="#retro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M12 8v4l3 2"/></svg><span>重要面談復盤</span></a>
-      <a href="#company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/></svg><span>職缺與公司</span></a>
-      <a href="#practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>模擬演練</span></a>
-      <a href="#setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span>我的檔案</span></a>
+      <a href="#overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-en="Overview">總覽</span></a>
+      <a href="#plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8.5 9l1.5 1.5L13 7.5M8.5 15l1.5 1.5 3-3M15.5 9.5h1M15.5 15.5h1"/></svg><span data-en="Goals">每週目標</span></a>
+      <a href="#leetcode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><span data-en="Skills">技能練習</span></a>
+      <a href="#wins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg><span data-en="Wins">工作戰績</span></a>
+      <a href="#pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="4.5" height="16" rx="1.5"/><rect x="10" y="4" width="4.5" height="11" rx="1.5"/><rect x="16.5" y="4" width="4.5" height="7" rx="1.5"/></svg><span data-en="Pipeline">機會追蹤</span></a>
+      <a href="#retro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><path d="M12 8v4l3 2"/></svg><span data-en="Debriefs">重要面談復盤</span></a>
+      <a href="#company"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/></svg><span data-en="Roles">職缺與公司</span></a>
+      <a href="#practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-en="Mock">模擬演練</span></a>
+      <a href="#setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg><span data-en="Profile">我的檔案</span></a>
     </nav>
+    <button class="lang-btn" id="lang-btn" type="button" translate="no" aria-label="切換語言 / Switch language">EN</button>
   </div>
 </header>
 
@@ -728,10 +733,10 @@ details summary{cursor:pointer}
         <label class="f">職缺<input type="text" id="rf-role"></label>
         <label class="f">關卡<input type="text" id="rf-round" placeholder="例：人資一面、技術二面" list="rf-rounds"></label>
         <label class="f">日期<input type="date" id="rf-date"></label>
-        <label class="f">形式<select id="rf-format"><option>視訊</option><option>電話</option><option>現場</option><option>線上測驗</option></select></label>
+        <label class="f">形式<select id="rf-format"><option value="視訊">視訊</option><option value="電話">電話</option><option value="現場">現場</option><option value="線上測驗">線上測驗</option></select></label>
         <label class="f">整體感覺<select id="rf-feel"><option value="0">還沒評</option><option value="5">5・很順</option><option value="4">4・不錯</option><option value="3">3・普通</option><option value="2">2・卡住幾題</option><option value="1">1・很糟</option></select></label>
       </div>
-      <datalist id="rf-rounds"><option>人資一面</option><option>技術一面</option><option>技術二面</option><option>主管面</option><option>三面</option><option>最終面</option></datalist>
+      <datalist id="rf-rounds"><option value="人資一面">人資一面</option><option value="技術一面">技術一面</option><option value="技術二面">技術二面</option><option value="主管面">主管面</option><option value="三面">三面</option><option value="最終面">最終面</option></datalist>
 
       <div class="row" style="margin-top:22px"><h3 class="grow">被問的題目</h3><button class="btn" type="button" id="rf-addq">＋ 新增一題</button></div>
       <div id="rf-qs"></div>
@@ -883,7 +888,7 @@ details summary{cursor:pointer}
           <label class="f">公司<input type="text" id="pr-company" placeholder="不填就是通用練習"></label>
           <label class="f">職缺<input type="text" id="pr-role"></label>
           <label class="f">語言<select id="pr-lang"><option value="zh">中文</option><option value="en">英文</option></select></label>
-          <label class="f">重點<select id="pr-focus"><option>混合</option><option>行為題</option><option>技術題</option><option>題庫指定題</option><option>弱項加強</option></select></label>
+          <label class="f">重點<select id="pr-focus"><option value="混合">混合</option><option value="行為題">行為題</option><option value="技術題">技術題</option><option value="題庫指定題">題庫指定題</option><option value="弱項加強">弱項加強</option></select></label>
           <label class="f">面試官角色<select id="pr-persona">
             <option value="auto">依關卡自動</option>
             <option value="hr">招募人員／HR：動機、經歷、期望、文化</option>

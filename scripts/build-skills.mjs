@@ -7,12 +7,17 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export function bundle() {
   const dir = join(root, "skills");
-  const skills = {};
-  for (const name of readdirSync(dir).sort()) {
-    const f = join(dir, name, "SKILL.md");
-    if (existsSync(f)) skills[name] = readFileSync(f, "utf8").replace(/\r\n/g, "\n");
-  }
-  return "// 自動產生，請改 skills/*/SKILL.md 後執行 node scripts/build-skills.mjs\nwindow.JH_SKILLS = " + JSON.stringify(skills, null, 1) + ";\n";
+  const read = (file) => {
+    const out = {};
+    for (const name of readdirSync(dir).sort()) {
+      const f = join(dir, name, file);
+      if (existsSync(f)) out[name] = readFileSync(f, "utf8").replace(/\r\n/g, "\n");
+    }
+    return out;
+  };
+  return "// 自動產生，請改 skills/*/SKILL.md（英文版 SKILL.en.md）後執行 node scripts/build-skills.mjs\n" +
+    "window.JH_SKILLS = " + JSON.stringify(read("SKILL.md"), null, 1) + ";\n" +
+    "window.JH_SKILLS_EN = " + JSON.stringify(read("SKILL.en.md"), null, 1) + ";\n";
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(join(root, "artifact", "skills.js"), bundle());

@@ -269,15 +269,15 @@
     for (const line of raw.split("\n")) {
       const h = line.match(/^(#{1,6})\s+(.*)$/);
       if (h && h[1].length === 1) { skip = false; continue; }
-      if (h && h[1].length === 2) skip = /獨立使用時/.test(h[2]);
+      if (h && h[1].length === 2) skip = /獨立使用時|standalone/i.test(h[2]);
       if (!skip) out.push(line);
     }
     return { name: fm.name || "", description: fm.description || "", title: title.trim(), body: out.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
   }
-  // 「- **標籤**（key）：說明」這種清單，例如面試官角色、嚴苛程度
+  // 「- **標籤**（key）：說明」或英文版「- **Label** (key): text」這種清單，例如面試官角色、嚴苛程度
   function skillItems(body) {
     const items = {};
-    for (const m of String(body || "").matchAll(/^-\s+\*\*(.+?)\*\*（([\w-]+)）：(.+)$/gm)) items[m[2]] = { label: m[1].trim(), text: m[3].trim() };
+    for (const m of String(body || "").matchAll(/^-\s+\*\*(.+?)\*\*\s*[（(]([\w-]+)[）)]\s*[：:]\s*(.+)$/gm)) items[m[2]] = { label: m[1].trim(), text: m[3].trim() };
     return items;
   }
 
@@ -378,6 +378,8 @@
   // ───────── 每週追蹤（存在 artifact 裡的版本） ─────────
   const mondayOf = (d) => { const x = parseYmd(d); return addDays(d, -((x.getDay() + 6) % 7)); };
   const DEFAULT_TRACK = [["LeetCode", 6], ["改履歷和看職缺", 2], ["投遞", 2], ["系統設計或案例", 1], ["Medium", 2], ["面試故事", 1], ["中文模擬面試", 2], ["英文模擬面試", 1], ["整理工作戰績和聯繫人脈", 1]];
+  // 英文介面新建的週用這份（名稱要跟 i18n-en.js 的翻譯一致，模擬面試記到追蹤時才找得到）
+  const DEFAULT_TRACK_EN = [["LeetCode", 6], ["Resume & role review", 2], ["Applications", 2], ["System design or cases", 1], ["Writing", 2], ["Interview stories", 1], ["Mandarin mock interview", 2], ["English mock interview", 1], ["Wins & networking", 1]];
   function cleanTrackTask(x) {
     const n = (v) => { const f = parseFloat(v); return Number.isFinite(f) && f > 0 ? Math.min(99, Math.round(f * 100) / 100) : 0; };
     const daily = [...Array(7)].map((_, k) => n(x?.daily?.[k]));
@@ -428,7 +430,7 @@
     parseLinkedInAlert, STAGES, STATUSES, stageLevel, funnel, cleanApp, clamp, safeUrl, sheetIdFrom, findValues,
     slotDay, cleanSlot, planTotals, todayIndex, slotsForDay,
     Q_CATS, cleanQuestion, retroStats, practiceByJob, parseSkill, skillItems,
-    isNoiseSender, stripQuoted, mondayOf, DEFAULT_TRACK, cleanTrackTask, trackerWeeks, tsvRows, weekToDoc, trackStatus,
+    isNoiseSender, stripQuoted, mondayOf, DEFAULT_TRACK, DEFAULT_TRACK_EN, cleanTrackTask, trackerWeeks, tsvRows, weekToDoc, trackStatus,
     LC_STATUS, lcSlug, lcNextReview, lcStats, WIN_CATS, winsSummary,
   };
   if (typeof module === "object" && module.exports) module.exports = api;

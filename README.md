@@ -1,8 +1,12 @@
 # 職涯秘書 Career Personal Assistant
 
+**中文** | [English](README.en.md)
+
 **把每一次面試、每一件成果，累積成下一步的籌碼。**
 
 在 claude.ai 上用的個人職涯助理，做成一個 Claude Artifact。求職時幫你找職缺、分析職缺、研究公司、準備題庫、追蹤面試；在職時幫你記錄工作戰績、復盤重要面談、練習技能。每週目標和語音模擬演練則是兩種時候都用得到。全部在同一個頁面。不用 API key，Claude 的呼叫走你自己的 claude.ai 帳號額度。
+
+介面有**中文和英文**兩種，右上角一鍵切換（預設跟著瀏覽器語言）；切成英文後，Claude 的分析、模擬面試和回饋也都改用英文。
 
 每個分析功能請 Claude 做事的方式都寫成公開的 [Claude skill](#ai-指示skills)（`SKILL.md`）：可以在頁面裡直接改成你要的面試官、教練和分析方式，也可以單獨拿到 claude.ai 或 Claude Code 使用。
 
@@ -16,7 +20,7 @@
 2. 打開桌面版上方的 **Code** 分頁，選一個空資料夾（例如在「文件」裡新增一個「職涯秘書」資料夾）。
 3. 把下面這段話整段貼上送出，中間跳出詢問時按「允許」：
 
-   > 幫我從 https://github.com/hjoru/career-personal-assistant 下載職涯秘書，把 artifact 資料夾裡的 index.html、app.js、lib.js、skills.js 建立成我的 artifact，標題「職涯秘書 Career Personal Assistant」，照 artifact/capabilities.json 宣告 capabilities，最後給我連結。
+   > 幫我從 https://github.com/hjoru/career-personal-assistant 下載職涯秘書，把 artifact 資料夾裡的 index.html、app.js、lib.js、skills.js、i18n.js、i18n-en.js 建立成我的 artifact，標題「職涯秘書 Career Personal Assistant」，照 artifact/capabilities.json 宣告 capabilities，最後給我連結。
 
 4. 打開它給你的連結，到「我的檔案」**上傳履歷**、寫下想找的工作，就可以開始用了（見下一節）。
 
@@ -264,7 +268,9 @@
 
 **單獨拿去用**：每份 SKILL.md 都是完整的 Claude skill，可以放進 Claude Code 的 `~/.claude/skills/<名稱>/`，或在 claude.ai 的「設定 → 功能 → Skills」上傳，不用這個 artifact 也能用（例如直接在對話裡請 Claude 模擬面試）。標題有「（獨立使用時）」的段落只在單獨使用時生效，artifact 會略過。
 
-**改預設版本**：改 `skills/<名稱>/SKILL.md` 後執行 `node scripts/build-skills.mjs`，它會重新產生 `artifact/skills.js`，再更新 artifact。測試會檢查兩者是否一致。
+**英文版**：每個 skill 另有一份 `SKILL.en.md`。介面切成英文時用英文版，你在英文介面改過的指示也會分開存，不會蓋掉中文版。
+
+**改預設版本**：改 `skills/<名稱>/SKILL.md`（或 `SKILL.en.md`）後執行 `node scripts/build-skills.mjs`，它會重新產生 `artifact/skills.js`，再更新 artifact。測試會檢查兩者是否一致。
 
 ## 怎麼啟用（建立你自己的一份）
 
@@ -295,7 +301,7 @@
 
 2. 跟 Claude Code 說：
 
-   > 把 `artifact/` 裡的 index.html、app.js、lib.js、skills.js 建立成我的 artifact，標題「職涯秘書 Career Personal Assistant」，然後照 `artifact/capabilities.json` 宣告 capabilities。
+   > 把 `artifact/` 裡的 index.html、app.js、lib.js、skills.js、i18n.js、i18n-en.js 建立成我的 artifact，標題「職涯秘書 Career Personal Assistant」，然後照 `artifact/capabilities.json` 宣告 capabilities。
 
    它會回你一個 `claude.ai/artifact/...` 連結。這份 artifact 一開始只有你看得到。
 
@@ -338,10 +344,12 @@ artifact/
   app.js             所有頁面的邏輯（呼叫 Claude、Gmail、資料庫）
   lib.js             不依賴瀏覽器的計算：追蹤表解析、LeetCode 複習排程、弱項統計等
   lib.test.js        lib.js 的測試：node --test artifact/lib.test.js
-  skills.js          由 skills/*/SKILL.md 產生的預設 AI 指示（不要手改）
+  skills.js          由 skills/*/SKILL.md 與 SKILL.en.md 產生的預設 AI 指示（不要手改）
+  i18n.js            中英切換：依對照表翻譯畫面上的文字，英文介面時請 Claude 用英文回答
+  i18n-en.js         英文對照表（key 是畫面上的中文原文）
   capabilities.json  artifact 要宣告的 capabilities
-skills/              每個分析功能的 SKILL.md（artifact 的預設 AI 指示）
+skills/              每個分析功能的 SKILL.md 與英文版 SKILL.en.md（artifact 的預設 AI 指示）
 scripts/
   build-skills.mjs   把 skills/ 打包成 artifact/skills.js
-docs/screenshots/    README 的截圖（範例資料）
+docs/screenshots/    README 的截圖（範例資料；en/ 是英文版）
 ```

@@ -7,6 +7,9 @@
   const pct = (v) => (v == null || !Number.isFinite(v) ? "—" : `${Math.round(v * 100)}%`);
   const n = (v) => (Number.isFinite(+v) ? +(+v).toFixed(1) : 0);
   const SOURCE = { linkedin: "LinkedIn", cake: "Cake", yourator: "Yourator", other: "其他" };
+  // 中英切換（i18n.js）：tr() 給 confirm／alert 等不在畫面上的字串用；畫面上的文字由 i18n.js 自動翻譯
+  const I18N = window.JH_I18N || { t: (x) => x, lang: "zh", locale: () => "zh-TW", setLang() {}, onChange() {} };
+  const tr = (x, v) => I18N.t(x, v);
   const GMAIL = "Gmail";
   const SHEETS = "Google Sheets";
 
@@ -123,6 +126,11 @@
     );
   }
 
+  const LANG_EN = `
+
+---
+Output language: the user is using the English interface. Write every human-readable part of your reply in natural English, including all free-text values inside JSON, even where the instructions above say 繁體中文. Keep JSON keys, IDs, URLs, and any fixed option values listed in the instructions (for example 推薦投遞｜可以投｜不建議, question categories, stage or status names) exactly as written there.`;
+
   async function boot() {
     route();
     renderAll();
@@ -139,8 +147,10 @@
         return o;
       };
       const note = (r) => { if (r?.modelApplied) S.modelApplied = r.modelApplied; return r; };
-      const wrapped = (input, opts) => raw(input, pick(opts)).then(note);
-      wrapped.json = (input, opts) => raw.json(input, pick(opts));
+      // 英文介面：在單次請求的最後加上語言指示（模擬面試是對話陣列，語言照那場設定，不另外加）
+      const langed = (input) => (I18N.lang === "en" && typeof input === "string" ? input + LANG_EN : input);
+      const wrapped = (input, opts) => raw(langed(input), pick(opts)).then(note);
+      wrapped.json = (input, opts) => raw.json(langed(input), pick(opts));
       wrapped.limits = (...a) => raw.limits(...a);
       S.sample = wrapped;
     }
@@ -152,6 +162,7 @@
       const first = !S.settingsLoaded && !snap.metadata.fromCache;
       S.settings = snap.exists ? { ...snap.data() } : {};
       if (!snap.metadata.fromCache) S.settingsLoaded = true;
+      if (S.settings.lang && S.settings.lang !== I18N.lang) I18N.setLang(S.settings.lang);
       fillSettingsForm();
       if (first || (S.settings.sheetId && S.weeksState === "idle")) loadTracker();
       renderAll();
@@ -189,8 +200,12 @@
   }
 
   // AI 指示（Skills）：預設是 repo 裡 skills/*/SKILL.md（打包在 skills.js），使用者改過的存在 db 的 skills/{name}
+  // 英文介面用 SKILL.en.md，使用者改過的英文版存在 skills/{name}--en
   const SKILL_DEFAULTS = window.JH_SKILLS || {};
-  const skillMd = (name) => S.skills[name]?.md || SKILL_DEFAULTS[name] || "";
+  const SKILL_DEFAULTS_EN = window.JH_SKILLS_EN || {};
+  const skKey = (name) => (I18N.lang === "en" ? `${name}--en` : name);
+  const skDefault = (name) => (I18N.lang === "en" && SKILL_DEFAULTS_EN[name]) || SKILL_DEFAULTS[name] || "";
+  const skillMd = (name) => S.skills[skKey(name)]?.md || skDefault(name);
   const skill = (name) => JH.parseSkill(skillMd(name)).body;
 
   // 給 Claude 的求職者檔案：想找的工作 ＋ 摘要 ＋ 履歷原文（不會放進有網路搜尋的請求）
@@ -317,7 +332,7 @@
         ? cur.tasks
             .map((t, i) => {
               const r = t.planned ? t.done / t.planned : 0;
-              return `<li><span class="tile t${(i % 4) + 1}">${esc([...t.task][0] || "?")}</span>
+              return `<li><span class="tile t${(i % 4) + 1}">${esc([...tr(t.task)][0] || "?")}</span>
               <span class="li-main"><b>${esc(t.task)}</b><small>完成 ${n(t.done)} / ${n(t.planned)}・今天 ${n(t.daily[k])}</small><span class="meter"><i class="${r < 0.5 ? "low" : r < 0.8 ? "mid" : ""}" style="width:${Math.round(Math.min(1, r) * 100)}%"></i></span></span>
               <span class="li-end ${r < 0.5 ? "bad" : ""}">${pct(r)}</span>
               <button class="btn plus" data-act="mark" data-task="${esc(t.task)}" aria-label="${esc(t.task)} 今天 +1">+</button></li>`;
@@ -369,7 +384,7 @@
     const rv = cur && S.reviews[cur.start];
     if (rv && !reviewRunning) {
       renderMd($("rv-out"), rv.md);
-      $("rv-status").textContent = `上次更新 ${new Date(rv.updatedAt).toLocaleString("zh-TW")}`;
+      $("rv-status").textContent = `上次更新 ${new Date(rv.updatedAt).toLocaleString(I18N.locale())}`;
       $("rv-run").textContent = "重新產生本週檢討";
     }
   }
@@ -496,7 +511,7 @@ ${JSON.stringify(practice)}`;
       card("LeetCode", t.total.leetcode, `題／週・平日 ${t.weekday.leetcode}、週末 ${t.weekend.leetcode}`);
     $("pn-save").disabled = !P2.dirty || P2.busy;
     $("pn-revert").disabled = !P2.dirty;
-    $("pn-status").textContent = P2.dirty ? "有還沒儲存的修改" : S.plan?.updatedAt ? `已儲存・${new Date(S.plan.updatedAt).toLocaleString("zh-TW")}` : "";
+    $("pn-status").textContent = P2.dirty ? "有還沒儲存的修改" : S.plan?.updatedAt ? `已儲存・${new Date(S.plan.updatedAt).toLocaleString(I18N.locale())}` : "";
   }
 
   async function savePlan() {
@@ -937,7 +952,7 @@ ${JSON.stringify(qs.map(({ index, q, answer, category, note }) => ({ index, q, a
       .map((q, i) => `<div class="qcard" data-q="${i}">
         <div class="qhead"><span class="qnum">${i + 1}</span>
           <input type="text" data-f="q" value="${esc(q.q)}" placeholder="面試官問了什麼" aria-label="第 ${i + 1} 題題目">
-          <select data-f="category" aria-label="第 ${i + 1} 題題型">${JH.Q_CATS.map((c) => `<option ${c === q.category ? "selected" : ""}>${c}</option>`).join("")}</select>
+          <select data-f="category" aria-label="第 ${i + 1} 題題型">${JH.Q_CATS.map((c) => `<option value="${c}" ${c === q.category ? "selected" : ""}>${c}</option>`).join("")}</select>
           <span class="rate" role="group" aria-label="第 ${i + 1} 題自評">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-rate="${v}" aria-pressed="${q.rating === v}" aria-label="${v} 分">${v}</button>`).join("")}</span>
           <button type="button" class="btn icon-btn" data-delq aria-label="刪除第 ${i + 1} 題">✕</button></div>
         <textarea data-f="answer" placeholder="你當時怎麼回答（重點、例子、數字；卡住的地方也寫下來）" aria-label="第 ${i + 1} 題我的回答">${esc(q.answer)}</textarea>
@@ -1059,7 +1074,7 @@ ${JSON.stringify(qs.map(({ index, q, answer, category, rating, note }) => ({ ind
     try { localStorage.setItem("jh-company", JSON.stringify(S.company)); } catch {}
     $("co-name").value = S.company.name;
     $("co-role").value = S.company.role;
-    $("co-stage").value = S.company.stage;
+    $("co-stage").value = tr(S.company.stage || "");
     renderCompany();
   }
 
@@ -1082,13 +1097,13 @@ ${JSON.stringify(qs.map(({ index, q, answer, category, rating, note }) => ({ ind
       renderMd($("co-brief"), brief?.md);
       renderSources($("co-brief-src"), brief?.sources);
       $("co-research").textContent = brief ? "重新研究" : "研究這家公司";
-      $("co-research-status").textContent = brief ? `上次更新 ${new Date(brief.updatedAt).toLocaleString("zh-TW")}` : "還沒研究過這家公司。";
+      $("co-research-status").textContent = brief ? `上次更新 ${new Date(brief.updatedAt).toLocaleString(I18N.locale())}` : "還沒研究過這家公司。";
     }
     const prep = S.preps[JH.keyOf(name, role)];
     if (!running.prep) {
       renderMd($("co-prep-out"), prep?.md);
       $("co-prep").textContent = prep ? "重新整理題庫" : "整理面試題庫";
-      $("co-prep-status").textContent = prep ? `上次更新 ${new Date(prep.updatedAt).toLocaleString("zh-TW")}` : "還沒整理題庫。建議先研究公司，題庫會參考那份簡報。";
+      $("co-prep-status").textContent = prep ? `上次更新 ${new Date(prep.updatedAt).toLocaleString(I18N.locale())}` : "還沒整理題庫。建議先研究公司，題庫會參考那份簡報。";
     }
     const qs = prep?.questions || [];
     $("co-qs-wrap").classList.toggle("hidden", !qs.length);
@@ -1290,11 +1305,11 @@ ${res.text}`,
 
     // 面試官會參考的資料
     const go = (label) => `<a class="btn sm" href="#company" data-open-company="${esc(s.company)}" data-role="${esc(s.role)}">${label}</a>`;
-    const item = (tile, title, sub, end) => `<li><span class="tile ${tile}">${title[0]}</span><span class="li-main"><b>${title}</b><small>${sub}</small></span>${end || ""}</li>`;
+    const item = (tile, title, sub, end) => `<li><span class="tile ${tile}">${[...tr(title)][0]}</span><span class="li-main"><b>${title}</b><small>${sub}</small></span>${end || ""}</li>`;
     $("pr-sources").innerHTML = !s.company
       ? `<li class="empty">選一個職缺或填公司名稱，這裡會列出這家公司的研究、題庫和你的復盤紀錄。沒填就是通用練習。</li>`
       : [
-          brief ? item("t1", "公司簡報", `<span class="src-ok">已研究</span>・${new Date(brief.updatedAt).toLocaleDateString("zh-TW")} 更新・面試官會問你對公司和產品的理解`, go("查看"))
+          brief ? item("t1", "公司簡報", `<span class="src-ok">已研究</span>・${new Date(brief.updatedAt).toLocaleDateString(I18N.locale())} 更新・面試官會問你對公司和產品的理解`, go("查看"))
                 : item("soft", "公司簡報", `<span class="src-no">還沒研究</span>・建議先研究，面試官才問得出這家公司會問的問題`, go("去研究")),
           prep ? item("t2", "面試題庫與方向", `<span class="src-ok">${(prep.questions || []).length} 題</span>${prep.stage ? "・" + esc(prep.stage) : ""}・會照這家公司的面試流程和題型出題`, go("查看"))
                : item("soft", "面試題庫與方向", `<span class="src-no">還沒整理</span>`, go("去整理")),
@@ -1706,7 +1721,7 @@ ${lines}
       ...(partial ? { partial: true, answered: turns.filter((t) => t.role === "candidate").length, at: new Date().toISOString() } : {}),
     };
   }
-  const interimNote = (f) => `<p class="cap" style="margin:0 0 10px">這是還沒練完時的初步回饋（回答 ${f.answered ?? "?"} 題時，${esc(new Date(f.at || Date.now()).toLocaleString("zh-TW"))}）。不會算進分數統計，練完按「結束並看回饋」會再寫一份完整的。</p>`;
+  const interimNote = (f) => `<p class="cap" style="margin:0 0 10px">這是還沒練完時的初步回饋（回答 ${f.answered ?? "?"} 題時，${esc(new Date(f.at || Date.now()).toLocaleString(I18N.locale()))}）。不會算進分數統計，練完按「結束並看回饋」會再寫一份完整的。</p>`;
 
   async function finishInterview() {
     S.tts?.stop?.();
@@ -1819,7 +1834,7 @@ ${lines}
     const r = S.resume;
     $("rs-drop").classList.toggle("done", !!r?.text);
     $("rs-drop-title").textContent = r?.text ? `已上傳：${r.fileName || "履歷"}` : "點這裡選擇履歷檔，或拖曳進來";
-    $("rs-drop-sub").textContent = r?.text ? `${new Date(r.uploadedAt).toLocaleDateString("zh-TW")} 更新・約 ${r.text.length} 字・點這裡換一份` : "支援 .pdf、.docx、.txt、.md";
+    $("rs-drop-sub").textContent = r?.text ? `${new Date(r.uploadedAt).toLocaleDateString(I18N.locale())} 更新・約 ${r.text.length} 字・點這裡換一份` : "支援 .pdf、.docx、.txt、.md";
     if (document.activeElement?.id !== "rs-text") $("rs-text").value = r?.text || "";
   }
   const loadScript = (src) => new Promise((ok, bad) => {
@@ -2446,8 +2461,8 @@ ${(S.settings.profile || "").slice(0, 1500)}
       card("已整理成 STAR", w.filter((x) => x.star).length, "可以直接當面試故事") +
       card("還缺數字", w.filter((x) => x.missing?.length).length, "補上成果數字更有說服力");
     if (!$("wn-filter").options.length) {
-      $("wn-filter").innerHTML = `<option value="">全部類別</option>` + JH.WIN_CATS.map((c) => `<option>${c}</option>`).join("");
-      $("wn-cat").innerHTML = `<option value="">類別（Claude 判斷）</option>` + JH.WIN_CATS.map((c) => `<option>${c}</option>`).join("");
+      $("wn-filter").innerHTML = `<option value="">全部類別</option>` + JH.WIN_CATS.map((c) => `<option value="${c}">${c}</option>`).join("");
+      $("wn-cat").innerHTML = `<option value="">類別（Claude 判斷）</option>` + JH.WIN_CATS.map((c) => `<option value="${c}">${c}</option>`).join("");
     }
     const q = $("wn-q").value.trim().toLowerCase();
     const f = $("wn-filter").value;
@@ -2455,7 +2470,7 @@ ${(S.settings.profile || "").slice(0, 1500)}
     const cats = JH.WIN_CATS;
     $("wn-list").innerHTML = rows.length
       ? rows.map((x) => `<details class="win" data-win="${esc(x.id)}" ${winOpen === x.id ? "open" : ""}>
-          <summary><span class="tile t${(cats.indexOf(x.category) % 4 + 4) % 4 + 1}">${esc((x.category || "戰")[0])}</span>
+          <summary><span class="tile t${(cats.indexOf(x.category) % 4 + 4) % 4 + 1}">${esc([...tr(x.category || "戰")][0])}</span>
             <span class="li-main"><b>${esc(x.title || x.raw?.slice(0, 50) || x.attachments?.[0]?.name || "")}</b><small>${esc(JH.mmdd(x.date))}・${esc(x.category || "未分類")}${x.attachments?.length ? `・📎${x.attachments.length}` : ""}${x.impact ? "・" + esc(x.impact) : ""}${x.star ? "" : "・還沒整理"}</small></span>
             ${x.missing?.length ? `<span class="pill bad">缺數字</span>` : x.star ? `<span class="pill ok">STAR</span>` : ""}</summary>
           <div class="body">
@@ -3029,7 +3044,7 @@ ${text.slice(0, 90000)}
     if (!r) return $("fit-card").classList.add("hidden");
     const f = r.fit;
     $("fit-title").textContent = `${r.company}・${r.title || ""}`;
-    $("fit-sub").innerHTML = `${esc(LABEL[r.label] || "")}${r.app ? `・面試進度：${esc(r.app.stage)}・${esc(r.app.status)}` : ""}${f ? `・分析於 ${esc(new Date(f.updatedAt).toLocaleDateString("zh-TW"))}` : ""}${r.url ? `・${link(r.url, "職缺頁面")}` : ""}`;
+    $("fit-sub").innerHTML = `${esc(LABEL[r.label] || "")}${r.app ? `・面試進度：${esc(r.app.stage)}・${esc(r.app.status)}` : ""}${f ? `・分析於 ${esc(new Date(f.updatedAt).toLocaleDateString(I18N.locale()))}` : ""}${r.url ? `・${link(r.url, "職缺頁面")}` : ""}`;
     $("fit-actions").innerHTML = [
       `<button class="btn ${f ? "" : "pri"}" data-fit="run">${f ? "重新分析" : "分析這個職缺"}</button>`,
       r.label !== "ready" && r.label !== "applied" ? `<button class="btn" data-fit="ready">標成可投遞</button>` : "",
@@ -3321,7 +3336,7 @@ ${text.slice(0, 90000)}
   }
   function newWeekDoc(start) {
     const prev = [...S.track].filter((d) => d.start < start).sort((a, b) => b.start.localeCompare(a.start))[0] || [...S.track].sort((a, b) => b.start.localeCompare(a.start))[0];
-    const tasks = prev?.tasks?.length ? prev.tasks.map((t) => ({ task: t.task, target: t.target, daily: [0, 0, 0, 0, 0, 0, 0] })) : JH.DEFAULT_TRACK.map(([task, target]) => ({ task, target, daily: [0, 0, 0, 0, 0, 0, 0] }));
+    const tasks = prev?.tasks?.length ? prev.tasks.map((t) => ({ task: t.task, target: t.target, daily: [0, 0, 0, 0, 0, 0, 0] })) : (I18N.lang === "en" ? JH.DEFAULT_TRACK_EN : JH.DEFAULT_TRACK).map(([task, target]) => ({ task, target, daily: [0, 0, 0, 0, 0, 0, 0] }));
     return { start, label: weekLabelFor(start), note: "", tasks };
   }
   async function saveTrack(doc) {
@@ -3380,8 +3395,8 @@ ${text.slice(0, 90000)}
   async function markTrack(task, day) {
     const start = JH.mondayOf(day);
     const doc = trackDoc(start) ? JSON.parse(JSON.stringify(trackDoc(start))) : newWeekDoc(start);
-    const t = doc.tasks.find((x) => x.task === task);
-    if (!t) throw new Error(`${doc.label} 沒有「${task}」這項任務。`);
+    const t = doc.tasks.find((x) => x.task === task) || doc.tasks.find((x) => x.task === tr(task)); // 英文介面建的週，任務名是英文
+    if (!t) throw new Error(tr(`${doc.label} 沒有「${task}」這項任務。`));
     const k = Math.round((JH.parseYmd(day) - JH.parseYmd(start)) / 864e5);
     t.daily[k] = (+t.daily[k] || 0) + 1;
     await saveTrack(doc);
@@ -3650,12 +3665,12 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
     const names = Object.keys(SKILL_INFO).filter((n) => SKILL_DEFAULTS[n]);
     if (!names.length) return;
     if (!SK.cur) SK.cur = names[0];
-    const sig = names.map((n) => n + (S.skills[n]?.md ? "*" : "")).join("|");
+    const sig = I18N.lang + names.map((n) => n + (S.skills[skKey(n)]?.md ? "*" : "")).join("|");
     if (sig !== SK.sig) {
       SK.sig = sig;
-      $("sk-pick").innerHTML = names.map((n) => `<option value="${n}" ${n === SK.cur ? "selected" : ""}>${esc(JH.parseSkill(SKILL_DEFAULTS[n]).title)}｜${esc(SKILL_INFO[n][0])}${S.skills[n]?.md ? "（已自訂）" : ""}</option>`).join("");
+      $("sk-pick").innerHTML = names.map((n) => `<option value="${n}" ${n === SK.cur ? "selected" : ""}>${esc(JH.parseSkill(skDefault(n)).title)}｜${esc(tr(SKILL_INFO[n][0]))}${S.skills[skKey(n)]?.md ? tr("（已自訂）") : ""}</option>`).join("");
     }
-    const custom = !!S.skills[SK.cur]?.md;
+    const custom = !!S.skills[skKey(SK.cur)]?.md;
     $("sk-state").textContent = custom ? "已自訂" : "預設（SKILL.md）";
     $("sk-state").className = `pill ${custom ? "ok" : "mute"}`;
     $("sk-desc").textContent = `用在：${SKILL_INFO[SK.cur][0]}。${JH.parseSkill(skillMd(SK.cur)).description}`;
@@ -3675,8 +3690,8 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
       if (miss.length) warn = `提醒：找不到這些角色或嚴苛程度的說明：${miss.join("、")}，選到它們時面試官只會看到名稱。`;
     }
     try {
-      if (text.trim() === (SKILL_DEFAULTS[SK.cur] || "").trim()) await S.db.doc(`skills/${SK.cur}`).delete();
-      else await S.db.doc(`skills/${SK.cur}`).set({ md: text, updatedAt: new Date().toISOString() });
+      if (text.trim() === skDefault(SK.cur).trim()) await S.db.doc(`skills/${skKey(SK.cur)}`).delete();
+      else await S.db.doc(`skills/${skKey(SK.cur)}`).set({ md: text, updatedAt: new Date().toISOString() });
       SK.dirty = false;
       st.textContent = `已儲存，下次用到就會照這份做。${warn}`;
     } catch (e) {
@@ -3684,14 +3699,14 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
     }
   }
   async function resetSkill() {
-    if (S.skills[SK.cur]?.md && !confirm("還原成預設的 SKILL.md？你改過的內容會刪掉。")) return;
-    await S.db.doc(`skills/${SK.cur}`).delete().catch(() => {});
+    if (S.skills[skKey(SK.cur)]?.md && !confirm(tr("還原成預設的 SKILL.md？你改過的內容會刪掉。"))) return;
+    await S.db.doc(`skills/${skKey(SK.cur)}`).delete().catch(() => {});
     SK.dirty = false;
-    $("sk-text").value = SKILL_DEFAULTS[SK.cur] || "";
+    $("sk-text").value = skDefault(SK.cur);
     $("sk-status").textContent = "已還原成預設。";
   }
   $("sk-pick").addEventListener("change", () => {
-    if (SK.dirty && !confirm("這份還沒儲存，要放棄修改嗎？")) return ($("sk-pick").value = SK.cur);
+    if (SK.dirty && !confirm(tr("這份還沒儲存，要放棄修改嗎？"))) return ($("sk-pick").value = SK.cur);
     SK.cur = $("sk-pick").value;
     SK.dirty = false;
     $("sk-status").textContent = "";
@@ -3704,7 +3719,7 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
   $("sk-download").addEventListener("click", () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([$("sk-text").value], { type: "text/markdown" }));
-    a.download = "SKILL.md";
+    a.download = I18N.lang === "en" ? "SKILL.en.md" : "SKILL.md";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     $("sk-status").textContent = `下載的是 ${SK.cur}/SKILL.md，放進同名資料夾就能當 Claude 的 skill 用。`;
@@ -3718,9 +3733,28 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
     $("sk-status").textContent = "已載入，確認內容後按「儲存」。";
   });
 
+  // ───────── 語言切換 ─────────
+  const langBtn = () => ($("lang-btn").textContent = I18N.lang === "en" ? "中文" : "EN");
+  langBtn();
+  $("lang-btn").addEventListener("click", async () => {
+    const next = I18N.lang === "en" ? "zh" : "en";
+    I18N.setLang(next);
+    if (S.db && S.settingsLoaded) {
+      S.settings = { ...S.settings, lang: next };
+      await S.db.doc("config/settings").set(S.settings).catch(() => {});
+    }
+  });
+  I18N.onChange(() => {
+    langBtn();
+    $("pr-lang").value = I18N.lang; // 模擬面試語言預設跟著介面
+    if (!SK.dirty) { SK.sig = ""; if (SK.cur) $("sk-text").value = skillMd(SK.cur); }
+    renderAll();
+  });
+  $("pr-lang").value = I18N.lang;
+
   // ───────── 事件 ─────────
-  $("pf-stage").innerHTML = JH.STAGES.map((s) => `<option>${s}</option>`).join("");
-  $("pf-status").innerHTML = JH.STATUSES.map((s) => `<option>${s}</option>`).join("");
+  $("pf-stage").innerHTML = JH.STAGES.map((s) => `<option value="${s}">${s}</option>`).join("");
+  $("pf-status").innerHTML = JH.STATUSES.map((s) => `<option value="${s}">${s}</option>`).join("");
   $("pl-filter").innerHTML += JH.STATUSES.map((s) => `<option value="${s}">${s}</option>`).join("");
 
   document.addEventListener("click", async (e) => {
@@ -3864,7 +3898,7 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
   $("pr-past-resume").addEventListener("click", () => resumePractice($("pr-past").dataset.id));
   $("pr-past-del").addEventListener("click", async () => {
     const id = $("pr-past").dataset.id;
-    if (!id || !confirm("刪除這場練習紀錄？")) return;
+    if (!id || !confirm(tr("刪除這場練習紀錄？"))) return;
     await S.db.doc(`practice/${id}`).delete().catch(() => {});
     $("pr-past").classList.add("hidden");
   });
@@ -3999,7 +4033,7 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
     const p = S.lc.find((x) => x.slug === slug);
     if (!p?.attempts?.[idx]) return;
     const last = p.attempts.length === 1;
-    if (!confirm(last ? "這是這題唯一的紀錄，刪掉後整題會從列表移除。確定？" : "刪除這次紀錄？")) return;
+    if (!confirm(tr(last ? "這是這題唯一的紀錄，刪掉後整題會從列表移除。確定？" : "刪除這次紀錄？"))) return;
     try {
       await lcWrite(slug, p, p.attempts.filter((_, i) => i !== idx), {});
       if (last) lcOpen = "";
@@ -4026,9 +4060,9 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
     if (del) {
       e.stopPropagation();
       const p = S.lc.find((x) => x.slug === del.dataset.lcdel);
-      if (!p || !confirm(`刪除「${p.title || lcTitle(p.slug)}」和它的 ${(p.attempts || []).length} 次紀錄？`)) return;
+      if (!p || !confirm(tr(`刪除「${p.title || lcTitle(p.slug)}」和它的 ${(p.attempts || []).length} 次紀錄？`))) return;
       lcOpen = "";
-      return S.db.doc(`leetcode/lc-${p.slug}`).delete().catch((err) => alert(`刪除失敗：${err.message}`));
+      return S.db.doc(`leetcode/lc-${p.slug}`).delete().catch((err) => alert(tr(`刪除失敗：${err.message}`)));
     }
     if (e.target.closest("a")) return;
     const r = e.target.closest("[data-lcrow]");
