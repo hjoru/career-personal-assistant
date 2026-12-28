@@ -1,0 +1,37 @@
+// 網頁版執行環境：提供 app.js 需要的 db、sample、tts、dictation、assets。
+// Gmail 和 Google 試算表（mcp）之後接 Google 授權才會有。
+import { openLocalDb } from "./db-local.js";
+import { makeAi } from "./ai.js";
+import { makeTts, makeDictation } from "./speech.js";
+import { mountSettings } from "./settings-ui.js";
+
+const unavailable = (cap) => Object.assign(new Error(`${cap} 在網頁版還不能用`), { code: "unavailable" });
+
+async function start() {
+  let store = null;
+  try {
+    store = await openLocalDb();
+  } catch (e) {
+    console.error("資料庫打不開", e);
+  }
+  // 模擬面試時用那場設定的語言，其他地方跟著介面語言
+  const dictLang = () => (location.hash === "#practice" ? document.getElementById("pr-lang")?.value : window.JH_I18N?.lang) === "en" ? "en-US" : "zh-TW";
+  const caps = {
+    db: store?.api || null,
+    assets: store?.assets || null,
+    sample: makeAi(),
+    tts: makeTts(),
+    dictation: makeDictation(dictLang),
+    mcp: null,
+  };
+  window.__jhRuntime.done({
+    use: async (cap) => {
+      if (!caps[cap]) throw unavailable(cap);
+      return caps[cap];
+    },
+  });
+  if (store) mountSettings(store);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("附件預覽無法使用", e));
+}
+
+start();

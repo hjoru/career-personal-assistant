@@ -35,7 +35,13 @@
       prompt_too_large: "要給 Claude 的資料太多了，請減少一點。",
       empty_completion: "Claude 沒有回覆內容，請再試一次。",
       cancelled: "已停止。",
+      // 網頁版（自備 API key）才會出現的
+      no_api_key: "還沒設定 AI 的 API key：到「我的檔案」最上面的 AI 設定貼上你的 key。",
+      auth_failed: "API key 不能用（打錯、過期或沒有權限）：到「我的檔案」的 AI 設定檢查。",
+      model_not_found: "找不到指定的模型：到「我的檔案」換一個模型。",
+      network: "連不上 AI 服務，請檢查網路後再試。",
     };
+    if (e?.code === "api_error") return tr("AI 服務回報錯誤：{0}", [e.message || ""]);
     return m[e?.code] || `Claude 暫時沒有回應（${e?.code || "未知錯誤"}），請再試一次。`;
   }
   function mcpErr(e, server) {
