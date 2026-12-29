@@ -255,7 +255,7 @@ Output language: the user is using the English interface. Write every human-read
       fillResume();
       renderAll();
     });
-    watchCollection("jobs", (rows) => { S.jobs = rows; });
+    watchCollection("jobs", (rows) => { S.jobs = rows.filter((r) => r.status !== "deleted"); }); // 刪除的職缺只留一筆空殼，讀通知信時才不會又收回來
     watchCollection("lcdaily", (rows) => (S.lcHist = rows));
     watchCollection("tracker", (rows) => { S.track = rows; computeWeeks(); });
     watchCollection("wins", (rows) => (S.wins = rows.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""))));
@@ -3109,6 +3109,7 @@ ${text.slice(0, 90000)}
               ${r.label !== "applied" ? (r.label === "ready" ? `<button class="btn sm" data-jact="applied">已投遞</button>` : `<button class="btn sm" data-jact="ready">可投遞</button>`) : ""}
               ${r.label !== "applied" && r.label !== "dismissed" ? `<button class="btn sm" data-jact="dismissed" aria-label="不投">不投</button>` : ""}
               ${r.label === "dismissed" && r.jobId ? `<button class="btn sm" data-jact="new">還原</button>` : ""}
+              ${r.app ? "" : `<button class="btn sm" data-jact="delete">刪除</button>`}
             </span></li>`;
         }).join("")
       : `<li class="empty">${JB2.tab === "fresh" ? "近 3 天沒有新職缺。用上面的「找新職缺」搜尋或讀通知信。" : JB2.tab === "ready" ? "還沒有標成可投遞的職缺。先分析，覺得適合就按「可投遞」。" : "這裡沒有職缺。"}</li>`;
@@ -3125,6 +3126,14 @@ ${text.slice(0, 90000)}
     const id = "manual-" + r.key;
     await S.db.doc(`jobs/${id}`).set({ source: "manual", title: r.title || "", company: r.company || "", location: "", url: r.url || "", salary: "", tags: "", foundAt: JH.today(), status: label });
   }
+  // 刪除職缺：職缺內容和分析都清掉，只留 {status:"deleted"} 的空殼，讀 Gmail 通知信時才不會把同一個職缺又收回來
+  // 已投遞的職缺在機會追蹤裡，從那裡刪
+  async function deleteBoardRow(r) {
+    const ids = S.jobs.filter((j) => JH.keyOf(j.company, j.title) === r.key).map((j) => j.id);
+    await Promise.all(ids.map((id) => S.db.doc(`jobs/${id}`).set({ status: "deleted", deletedAt: new Date().toISOString() })));
+    if (S.fits[r.key]) await S.db.doc(`fits/${r.key}`).delete().catch(() => {});
+    if (JB2.open === r.key) { JB2.open = ""; $("fit-card").classList.add("hidden"); }
+  }
   async function addManualJob(e) {
     e.preventDefault();
     const st = $("jd-form-status");
@@ -3135,7 +3144,8 @@ ${text.slice(0, 90000)}
     const id = "manual-" + key;
     try {
       const snap = await S.db.doc(`jobs/${id}`).get();
-      await S.db.doc(`jobs/${id}`).set({ ...(snap.exists ? snap.data() : {}), source: "manual", title, company, location: $("jd-loc").value.trim(), url: JH.safeUrl(url) ? url : "", salary: "", tags: "", foundAt: JH.today(), status: snap.exists ? snap.data().status : "new", jd: $("jd-text").value.trim().slice(0, 30000) });
+      const prev = snap.exists && snap.data().status !== "deleted" ? snap.data() : null; // 刪掉後重新加，當成新的
+      await S.db.doc(`jobs/${id}`).set({ ...(prev || {}), source: "manual", title, company, location: $("jd-loc").value.trim(), url: JH.safeUrl(url) ? url : "", salary: "", tags: "", foundAt: JH.today(), status: prev ? prev.status : "new", jd: $("jd-text").value.trim().slice(0, 30000) });
       $("jd-form").classList.add("hidden");
       $("jd-form").reset();
       st.textContent = "";
@@ -3971,6 +3981,11 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
     const r = boardRows().find((x) => x.key === b.closest("[data-jkey]").dataset.jkey);
     if (!r) return;
     if (b.dataset.jact === "fit") return openFit(r.key, null, !r.fit);
+    if (b.dataset.jact === "delete") {
+      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = tr("再按一次確定刪除"); return; }
+      b.disabled = true;
+      return deleteBoardRow(r).catch((err) => { b.disabled = false; alert(tr(`刪除失敗：${err.message}`)); });
+    }
     b.disabled = true;
     await setBoardLabel(r, b.dataset.jact).catch(() => (b.disabled = false));
   });
