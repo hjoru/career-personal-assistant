@@ -3077,8 +3077,21 @@ ${text.slice(0, 90000)}
     for (const r of rows) r.fit = S.fits[r.key];
     return rows;
   }
+  // 時間篩選：用收進職缺板的日期（投遞的用投遞日期）；沒有日期的職缺在篩選時間時不列出
+  function boardRange() {
+    const v = $("jb2-when").value;
+    $("jb2-range").classList.toggle("hidden", v !== "custom");
+    if (!v) return null;
+    if (v === "custom") {
+      const from = $("jb2-from").value, to = $("jb2-to").value;
+      return from || to ? { from, to } : null;
+    }
+    return { from: JH.addDays(JH.today(), -(+v - 1)), to: "" };
+  }
   function renderBoard() {
-    const rows = boardRows();
+    const range = boardRange();
+    const inRange = (r) => !range || (!!r.date && (!range.from || r.date >= range.from) && (!range.to || r.date <= range.to));
+    const rows = boardRows().filter(inRange);
     const n = (f) => rows.filter(f).length;
     const appliedCompanies = new Set(S.apps.map((a) => JH.keyOf(a.company))).size;
     const card = (l, v, sub, cls = "") => `<div class="kpi ${cls}"><span class="l">${l}</span><span class="n">${v}</span><span class="s">${sub}</span></div>`;
@@ -3943,6 +3956,7 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
   $("jb-gmail").addEventListener("click", readGmail);
   $("jb-score").addEventListener("click", () => scoreJobs());
   $("jb2-min").addEventListener("change", renderBoard);
+  ["jb2-when", "jb2-from", "jb2-to"].forEach((id) => $(id).addEventListener("change", renderBoard));
 
   $("pl-add").addEventListener("click", () => openEditor(null));
   $("pl-filter").addEventListener("change", renderPipeline);

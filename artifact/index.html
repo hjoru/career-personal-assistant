@@ -812,6 +812,8 @@ details summary{cursor:pointer}
         <div class="tabs" id="jb2-tabs" role="tablist"></div>
         <input type="text" id="jb2-q" placeholder="搜尋公司或職稱" aria-label="搜尋職缺" style="max-width:240px">
         <select id="jb2-min" aria-label="分數"><option value="0">所有分數</option><option value="60">60 分以上</option><option value="75">75 分以上</option><option value="85">85 分以上</option></select>
+        <select id="jb2-when" aria-label="時間"><option value="">所有時間</option><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="90">近 3 個月</option><option value="custom">自訂區間…</option></select>
+        <span class="row hidden" id="jb2-range" style="gap:6px;flex-wrap:nowrap"><input type="date" id="jb2-from" aria-label="開始日期"><span class="cap" style="margin:0">–</span><input type="date" id="jb2-to" aria-label="結束日期"></span>
       </div>
       <form class="hidden" id="jd-form" style="background:var(--sunk);border-radius:18px;padding:16px;margin:10px 0">
         <div class="form">
