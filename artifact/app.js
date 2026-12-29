@@ -13,6 +13,55 @@
   const GMAIL = "Gmail";
   const SHEETS = "Google Sheets";
 
+  // ───────── 個資保護（pii.js） ─────────
+  const PII = window.JH_PII;
+  const piiCfg = () => {
+    const p = S.settings.pii || {};
+    return { on: p.on !== false, names: p.names || [], terms: p.terms || [], preview: !!p.preview, imgOk: !!p.imgOk };
+  };
+  const piiOn = () => !!PII && piiCfg().on;
+  const PV = { skip: false, queue: Promise.resolve() };
+  const cancelled = () => Object.assign(new Error("cancelled"), { code: "cancelled" });
+  // 送出前確認：開了預覽，或這次附了圖片（圖片裡的個資沒辦法自動遮）。同一時間只開一個視窗
+  function confirmSend(m, input, nImages) {
+    const c = piiCfg();
+    const preview = c.preview && !PV.skip, img = nImages > 0 && !c.imgOk;
+    if (!preview && !img) return Promise.resolve();
+    const run = PV.queue.then(() => askSend(m, input, nImages, preview, img));
+    PV.queue = run.catch(() => {});
+    return run;
+  }
+  function askSend(m, input, nImages, preview, img) {
+    const dlg = $("pii-dlg");
+    if (!dlg?.showModal) return Promise.resolve();
+    $("pii-dlg-cap").textContent = m.size ? tr("已把 {0} 項個資換成代號，下面是實際會送出的內容。", [m.size]) : tr("這次沒有找到要遮的個資。");
+    $("pii-dlg-img").textContent = img ? tr("這次附了 {0} 張圖片。圖片裡的文字和照片沒辦法自動遮個資，請確認裡面沒有不想給 AI 看的內容。", [nImages]) : "";
+    $("pii-dlg-img").classList.toggle("hidden", !img);
+    $("pii-dlg-imgok-row").classList.toggle("hidden", !img);
+    $("pii-dlg-imgok").checked = false;
+    $("pii-dlg-preview").classList.toggle("hidden", !preview);
+    $("pii-dlg-skip").classList.toggle("hidden", !preview);
+    if (preview) {
+      $("pii-dlg-list").innerHTML = m.entries().map((e) => `<li><span><code>${esc(e.token)}</code> ← ${esc(e.value)}</span></li>`).join("") || `<li class="cap">${esc(tr("沒有要遮的個資。"))}</li>`;
+      $("pii-dlg-text").textContent = typeof input === "string" ? input : (input || []).map((x) => `【${x.role}】\n${typeof x.content === "string" ? x.content : ""}`).join("\n\n");
+    }
+    return new Promise((ok, bad) => {
+      const done = (send) => {
+        dlg.removeEventListener("cancel", onCancel);
+        $("pii-dlg-send").onclick = $("pii-dlg-cancel").onclick = $("pii-dlg-skip").onclick = null;
+        if (send && img && $("pii-dlg-imgok").checked && S.db) S.db.doc("config/settings").set({ ...S.settings, pii: { ...(S.settings.pii || {}), imgOk: true } }).catch(() => {});
+        dlg.close();
+        send ? ok() : bad(cancelled());
+      };
+      const onCancel = (e) => { e.preventDefault(); done(false); };
+      dlg.addEventListener("cancel", onCancel);
+      $("pii-dlg-send").onclick = () => done(true);
+      $("pii-dlg-cancel").onclick = () => done(false);
+      $("pii-dlg-skip").onclick = () => { PV.skip = true; done(true); };
+      dlg.showModal();
+    });
+  }
+
   const S = {
     db: null, mcp: null, sample: null, tts: null, dict: null, assets: null,
     settings: {}, settingsLoaded: false,
@@ -155,8 +204,27 @@ Output language: the user is using the English interface. Write every human-read
       const note = (r) => { if (r?.modelApplied) S.modelApplied = r.modelApplied; return r; };
       // 英文介面：在單次請求的最後加上語言指示（模擬面試是對話陣列，語言照那場設定，不另外加）
       const langed = (input) => (I18N.lang === "en" && typeof input === "string" ? input + LANG_EN : input);
-      const wrapped = (input, opts) => raw(langed(input), pick(opts)).then(note);
-      wrapped.json = (input, opts) => raw.json(langed(input), pick(opts));
+      // 個資遮罩：送出前把姓名、電話、證號等換成代號，回覆（含串流和 JSON）再換回原文。對照表只在這次呼叫的記憶體裡
+      const guard = async (input, opts = {}) => {
+        const { piiNames, ...o } = opts;
+        if (!piiOn()) return { input: langed(input), o, m: null };
+        const m = PII.createMasker({ names: [...piiCfg().names, ...(piiNames || [])], terms: piiCfg().terms });
+        let x = m.maskInput(langed(input));
+        if (m.size) x = PII.withNote(x, I18N.lang);
+        await confirmSend(m, x, o.images?.length || 0);
+        if (o.onText) { const f = o.onText; o.onText = (ev) => f({ ...ev, text: m.unmaskStream(ev?.text) }); }
+        return { input: x, o, m };
+      };
+      const wrapped = async (input, opts) => {
+        const g = await guard(input, opts);
+        const r = note(await raw(g.input, pick(g.o)));
+        return g.m && r ? { ...r, text: g.m.unmask(r.text) } : r;
+      };
+      wrapped.json = async (input, opts) => {
+        const g = await guard(input, opts);
+        const r = await raw.json(g.input, pick(g.o));
+        return g.m ? g.m.unmaskDeep(r) : r;
+      };
       wrapped.limits = (...a) => raw.limits(...a);
       S.sample = wrapped;
     }
@@ -217,13 +285,15 @@ Output language: the user is using the English interface. Write every human-read
   // 給 Claude 的求職者檔案：想找的工作 ＋ 摘要 ＋ 履歷原文（不會放進有網路搜尋的請求）
   const TARGET_FIELDS = [["roles", "目標職稱"], ["level", "年資與層級"], ["loc", "地點／遠端"], ["salary", "期望薪資"], ["ind", "想去的產業／公司類型"], ["no", "不考慮的"], ["note", "其他"]];
   const targetText = () => TARGET_FIELDS.filter(([k]) => S.settings.target?.[k]).map(([k, l]) => `- ${l}：${S.settings.target[k]}`).join("\n");
+  // 開著個資保護時，履歷的任職期間只留年份（HIPAA：和個人有關的日期只保留年）
+  const resumeForAi = (max) => { const t = S.resume.text.slice(0, max); return piiOn() ? PII.yearsOnly(t) : t; };
   const profile = () => {
     const parts = [];
     const t = targetText();
     if (t) parts.push("## 想找的工作\n" + t);
     if ((S.settings.profile || "").trim()) parts.push("## 求職檔案摘要\n" + S.settings.profile.trim());
     if (S.wins?.length) parts.push("## 近期工作戰績（可以當作面試故事的素材）\n" + JH.winsSummary(S.wins, 15));
-    if (S.resume?.text) parts.push("## 履歷原文\n" + S.resume.text.slice(0, 9000));
+    if (S.resume?.text) parts.push("## 履歷原文\n" + resumeForAi(9000));
     return parts.join("\n\n") || "（求職者還沒上傳履歷，也還沒寫想找的工作）";
   };
 
@@ -1818,6 +1888,42 @@ ${lines}
       const t = S.settings.target || {};
       for (const [k] of TARGET_FIELDS) $("tg-" + k).value = t[k] || "";
     }
+    fillPii();
+  }
+  // ───────── 個資保護設定 ─────────
+  const piiLines = (id) => $(id).value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  function fillPii() {
+    if (document.activeElement?.closest?.("#pii-card")) return;
+    const c = piiCfg();
+    $("pii-on").checked = c.on;
+    $("pii-preview").checked = c.preview;
+    $("pii-imgok").checked = c.imgOk;
+    $("pii-names").value = c.names.join("\n");
+    $("pii-terms").value = c.terms.join("\n");
+    piiTry();
+  }
+  async function savePii() {
+    const st = $("pii-status");
+    if (!S.db) return (st.textContent = "這個畫面讀不到資料庫。");
+    if (!S.settingsLoaded) return (st.textContent = "設定還在載入，請稍等再按一次。");
+    const pii = { on: $("pii-on").checked, preview: $("pii-preview").checked, imgOk: $("pii-imgok").checked, names: [...new Set(piiLines("pii-names"))].slice(0, 50), terms: [...new Set(piiLines("pii-terms"))].slice(0, 200) };
+    await S.db.doc("config/settings").set({ ...S.settings, pii, updatedAt: new Date().toISOString() });
+    st.textContent = pii.on ? "已儲存" : "已儲存：個資保護目前關閉，資料會原封不動送給 AI。";
+  }
+  function suggestPii() {
+    const st = $("pii-suggest-status");
+    if (!S.resume?.text) return (st.textContent = "請先上傳履歷。");
+    const have = new Set(piiLines("pii-names").map((x) => x.toLowerCase()));
+    const add = PII.suggestNames(S.resume.text).filter((x) => !have.has(x.toLowerCase()));
+    if (!add.length) return (st.textContent = "沒有找到新的名字，可以自己加。");
+    $("pii-names").value = [...piiLines("pii-names"), ...add].join("\n");
+    st.textContent = tr("加了 {0} 個，請檢查一下再按儲存：{1}", [add.length, add.join("、")]);
+    piiTry();
+  }
+  function piiTry() {
+    const t = $("pii-try").value;
+    if (!t.trim() || !PII) return ($("pii-try-out").textContent = "");
+    $("pii-try-out").textContent = PII.createMasker({ names: piiLines("pii-names"), terms: piiLines("pii-terms") }).mask(PII.yearsOnly(t));
   }
   async function saveSettings(e) {
     e.preventDefault();
@@ -1949,7 +2055,7 @@ ${targetText() || "（沒填）"}
 </求職目標>
 
 <履歷>
-${(S.resume?.text || "（沒有上傳履歷）").slice(0, 20000)}
+${S.resume?.text ? resumeForAi(20000) : "（沒有上傳履歷）"}
 </履歷>`, { cache: false, ...($("pf-tier").value ? { modelTier: $("pf-tier").value } : {}), onText: ({ text }) => { st.textContent = "整理中…"; $("st-profile").value = text; } });
       if (S.modelApplied) st.textContent = `用 ${S.modelApplied} 整理。`;
       $("st-profile").value = text;
@@ -2001,6 +2107,9 @@ ${(S.resume?.text || "（沒有上傳履歷）").slice(0, 20000)}
       ];
       const heads = [];
       const seenT = new Set();
+      // 信件標頭裡的人名（招募人員等第三方），送給 AI 前一併遮掉
+      const people = new Set();
+      const addPeople = (list) => { for (const w of list || []) { const p = PII?.personFromDisplay(w?.displayName); if (p) people.add(p); } };
       for (const [q, maxPages] of passes) {
        let pageToken = "";
        for (let page = 0; page < maxPages; page++) {
@@ -2011,6 +2120,7 @@ ${(S.resume?.text || "（沒有上傳履歷）").slice(0, 20000)}
           seenT.add(t.id);
           const m = t.messages?.[0] || {};
           const who = m.addressDisplayNames?.[0];
+          addPeople(m.addressDisplayNames);
           const sender = m.sender || who?.emailAddress || "";
           if (isNoise(sender, m.labelIds, m.subject)) continue;
           heads.push({ id: t.id, date: String(m.date || "").slice(0, 10), from: `${who?.displayName || ""} <${sender}>`, to: (m.toRecipients || []).join(","), subject: String(m.subject || "").slice(0, 160), snippet: String(m.snippet || "").replace(/[\u034f\s]+/g, " ").slice(0, 200) });
@@ -2034,7 +2144,7 @@ ${(S.resume?.text || "（沒有上傳履歷）").slice(0, 20000)}
 都不要挑：職缺推薦信（「立即應徵…」「…正在徵才」「類似的新職缺」「您可能很適合」）、電子報、技術文章、社群通知、帳單。
 他正在進行的公司：${known || "（沒有）"}（這些公司的往來一律放 read）。
 ${JSON.stringify(batch.map((h, k) => ({ i: i + k, d: h.date, f: h.from, s: h.subject, p: h.snippet })))}
-只回 JSON：{"applied":[{"i":編號,"company":"","role":""}],"read":[編號]}`, { effort: "low" });
+只回 JSON：{"applied":[{"i":編號,"company":"","role":""}],"read":[編號]}`, { effort: "low", piiNames: [...people] });
         for (const n of r?.read || []) if (heads[n]) picks.add(n);
         for (const a of r?.applied || []) if (heads[a?.i] && a.company) appliedHeads.push({ ...a, h: heads[a.i] });
       }
@@ -2051,6 +2161,7 @@ ${JSON.stringify(batch.map((h, k) => ({ i: i + k, d: h.date, f: h.from, s: h.sub
         const t = await S.mcp.callTool(GMAIL, "get_thread", { threadId: h.id, messageFormat: "PLAIN_TEXT" });
         for (const m of (t.payload?.messages || []).slice(-6)) {
           const who = m.addressDisplayNames?.[0];
+          addPeople(m.addressDisplayNames);
           mails.push({ thread: h.id, date: String(m.date || "").slice(0, 16), from: `${who?.displayName || ""} <${m.sender || who?.emailAddress || ""}>`, subject: m.subject || h.subject, body: JH.stripQuoted(m.plaintextBody || m.snippet || "").replace(/https?:\/\/\S+/g, "[連結]").replace(/[\u034f]+/g, "").replace(/\s+/g, " ").slice(0, 2500) });
         }
       }
@@ -2079,7 +2190,7 @@ ${JSON.stringify(apps)}
 信件（依時間排序）：
 ${JSON.stringify(chunk)}
 
-只回 JSON 陣列：[{"id":"現有紀錄 id 或 null","company":"","role":"","date":"投遞或第一次聯絡日 YYYY-MM-DD","stage":"","status":"","next":"","nextAt":"","note":"一句話說發生什麼事","evidence":"依據哪封信：日期＋主旨"}]`, { effort: "medium" });
+只回 JSON 陣列：[{"id":"現有紀錄 id 或 null","company":"","role":"","date":"投遞或第一次聯絡日 YYYY-MM-DD","stage":"","status":"","next":"","nextAt":"","note":"一句話說發生什麼事","evidence":"依據哪封信：日期＋主旨"}]`, { effort: "medium", piiNames: [...people] });
         for (const x of Array.isArray(r) ? r : []) if (x?.company) found.push(x);
       }
       // 投遞確認信（只看主旨）先放，讀過內容的結果再蓋上去；同公司同職缺只留一筆
@@ -3917,6 +4028,9 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
   });
 
   $("st-form").addEventListener("submit", saveSettings);
+  $("pii-save").addEventListener("click", () => savePii().catch(() => ($("pii-status").textContent = "儲存失敗，請再試一次。")));
+  $("pii-suggest").addEventListener("click", suggestPii);
+  for (const id of ["pii-try", "pii-names", "pii-terms"]) $(id).addEventListener("input", piiTry);
 
 
   // 面試復盤

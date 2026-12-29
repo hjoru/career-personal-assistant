@@ -104,9 +104,11 @@ section[data-view]{display:none}section[data-view].on{display:block}
 .prompt{white-space:pre-wrap;background:var(--sunk);border-radius:14px;padding:12px 14px;font-size:13px;max-height:180px;overflow:auto;margin:8px 0}
 main{padding-bottom:96px}
 .ai-fab{position:fixed;right:22px;bottom:22px;z-index:30;border:0;border-radius:999px;background:var(--orange);color:#fff;font:700 15px/1 inherit;padding:14px 20px;box-shadow:0 10px 30px color-mix(in srgb,var(--orange) 40%,transparent);cursor:pointer}
-#ai-dlg{border:0;border-radius:24px;padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 40px);background:var(--card);color:inherit;box-shadow:0 30px 80px rgba(0,0,0,.3)}
-#ai-dlg::backdrop{background:rgba(15,20,35,.45)}
+#ai-dlg,#pii-dlg{border:0;border-radius:24px;padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 40px);background:var(--card);color:inherit;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+#ai-dlg::backdrop,#pii-dlg::backdrop{background:rgba(15,20,35,.45)}
 .ai-box{display:grid;gap:12px;padding:22px}
+.pii-chk{display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin:0}.pii-chk input{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--orange)}
+#pii-dlg-list code,#pii-try-out{overflow-wrap:anywhere}
 .dest{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--sunk);color:var(--sub);white-space:nowrap}
 @media (max-width:860px){.ai-fab{bottom:86px;right:14px;padding:13px 15px}.ai-fab span{display:none}}
 pre.code,textarea.code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow:auto;tab-size:4}
@@ -351,6 +353,18 @@ details summary{cursor:pointer}
       <div class="row" style="margin-top:10px"><button class="btn pri" type="button" id="ai-apply">填入勾選的項目</button><button class="btn" type="button" id="ai-clear">都不要</button></div>
     </div>
   </form>
+</dialog>
+<dialog id="pii-dlg" aria-labelledby="pii-dlg-title">
+  <div class="ai-box">
+    <div class="card-head" style="margin:0"><div><h2 id="pii-dlg-title">送出前確認</h2><p class="cap" id="pii-dlg-cap"></p></div></div>
+    <p class="notice hidden" id="pii-dlg-img" style="margin:0"></p>
+    <label class="pii-chk cap hidden" id="pii-dlg-imgok-row"><input type="checkbox" id="pii-dlg-imgok"> 以後附圖時不用再提醒</label>
+    <div id="pii-dlg-preview" class="hidden">
+      <ul class="list" id="pii-dlg-list" translate="no"></ul>
+      <pre class="prompt" id="pii-dlg-text" translate="no" style="max-height:280px"></pre>
+    </div>
+    <div class="row" style="gap:8px"><button class="btn pri" type="button" id="pii-dlg-send">送出</button><button class="btn" type="button" id="pii-dlg-cancel">取消</button><button class="btn hidden" type="button" id="pii-dlg-skip">送出，這次開著頁面期間不再預覽</button></div>
+  </div>
 </dialog>
 <main>
   <p class="notice hidden" id="offline">資料庫還連不上，資料可能不是最新的。</p>
@@ -993,6 +1007,30 @@ details summary{cursor:pointer}
       </details>
     </div>
 
+    <div class="card sec" id="pii-card">
+      <div class="card-head" style="margin-bottom:8px"><span class="tile t3" aria-hidden="true">⛨</span><div><h2>個資保護</h2><p class="cap">送給 AI 之前，先把能認出你或別人的資料換成代號（例如 ⟦NAME_1⟧），AI 回覆後再換回原文。對照表只在你的瀏覽器裡，不會送出。標準是美國衛福部 HIPAA Safe Harbor 的 18 類識別資訊。</p></div></div>
+      <label class="pii-chk"><input type="checkbox" id="pii-on"> 送給 AI 之前先遮個資（建議開著）</label>
+      <details style="margin-top:10px"><summary class="cap" style="margin:0;cursor:pointer">會遮哪些、不遮哪些</summary>
+        <p class="cap" style="margin:8px 0 0"><b>會遮：</b>下面列的姓名和詞、信件寄件人的姓名、電話與傳真、Email、身分證與居留證、護照、健保卡號、病歷號、銀行帳號與信用卡、證照字號、車牌與車身號碼、裝置序號、IP、個人頁面網址（LinkedIn、GitHub 等）、完整地址（區以下）、生日、89 歲以上的年齡。履歷裡的任職期間只留年份。公司信箱只遮 @ 前面，保留公司網域。</p>
+        <p class="cap" style="margin:6px 0 0"><b>不遮：</b>學校、公司、職稱、技能、年資、縣市、薪資、面試時間，這些是分析需要的。</p>
+        <p class="cap" style="margin:6px 0 0"><b>做不到的：</b>圖片裡的文字和照片沒辦法自動遮，附圖時會先提醒你。沒列在下面的人名（例如你在面試復盤裡寫的面試官全名）也不一定遮得到，可以加進「其他要遮的詞」。</p>
+      </details>
+      <div class="form" style="margin-top:12px">
+        <label class="f">我的姓名和別名（一行一個）<textarea id="pii-names" style="min-height:110px" placeholder="例：&#10;陳志明&#10;志明&#10;Grant Chen&#10;Grant"></textarea></label>
+        <label class="f">其他要遮的詞（一行一個，例如推薦人姓名、專案代號）<textarea id="pii-terms" style="min-height:110px" placeholder="例：&#10;王大同&#10;曙光計畫"></textarea></label>
+      </div>
+      <div class="row" style="margin-top:8px;gap:8px"><button class="btn" type="button" id="pii-suggest">從履歷找出我的名字</button><span class="cap" id="pii-suggest-status" style="margin:0"></span></div>
+      <div style="display:grid;gap:8px;margin-top:12px">
+        <label class="pii-chk"><input type="checkbox" id="pii-preview"> 每次送出前先讓我看遮好的內容</label>
+        <label class="pii-chk"><input type="checkbox" id="pii-imgok"> 附圖時不用再提醒</label>
+      </div>
+      <details style="margin-top:12px"><summary class="cap" style="margin:0;cursor:pointer">試試看：貼一段文字，看送出去會變成什麼</summary>
+        <textarea id="pii-try" style="min-height:90px;margin-top:8px" placeholder="例：我是陳志明，電話 (02)0000-0000，住台北市大安區範例路 100 號"></textarea>
+        <pre class="prompt" id="pii-try-out" translate="no"></pre>
+      </details>
+      <div class="row" style="margin-top:12px"><button class="btn pri" type="button" id="pii-save">儲存</button><span class="cap" id="pii-status" style="margin:0"></span></div>
+    </div>
+
     <details class="card sec" id="sk-card">
       <summary style="cursor:pointer;list-style:none"><div class="card-head" style="margin:0"><span class="tile t2" aria-hidden="true">✎</span><div><h2>AI 指示（Skills）</h2><p class="cap">每個分析功能請 Claude 做事的方式，例如面試官怎麼問、教練怎麼評、職缺怎麼分析。預設是 repo 裡 <code>skills/</code> 的 SKILL.md；你可以改成自己的版本，改了馬上生效，隨時可以還原。點開來看或修改。</p></div></div></summary>
       <div style="margin-top:14px">
@@ -1055,6 +1093,7 @@ details summary{cursor:pointer}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/15.0.7/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
 <script src="lib.js"></script>
+<script src="pii.js"></script>
 <script src="skills.js"></script>
 <script src="app.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#pl-form input,#pl-form textarea,#pl-form select,#co-form input,#pr-setup input:not(.pr-q),#pr-setup select,#pn-form input,#pn-adjust,#tg-form input,#tg-form textarea,#lc-form input,#lc-form select,#lc-form textarea,#wn-raw,#vt-talk,#ai-text,#lf-code,#pi-text,#ri-text,#ls-kw,#ls-loc,#ti-text,#tk-note,#jd-form input,#jd-text').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

@@ -61,7 +61,7 @@ Your resume is read into text inside your browser. **The original file is never 
 | **Debriefs** | After an interview or another important conversation (performance review, salary negotiation), talk it through; Claude writes the debrief, per-question feedback and stronger answers; weak question types are tracked; import past notes |
 | **Roles** | Find new roles (LinkedIn search links, Gmail alerts) with scores; a role board for each role's status; Claude analyzes fit for any role; company research and question banks. [More ↓](#roles-and-company-research) |
 | **Mock** | Claude plays the interviewer by voice, one question at a time with follow-ups, then gives per-question STAR feedback; choose the interviewer role and strictness; every turn is autosaved and you can pause and resume. [More ↓](#mock-practice) |
-| **Profile** | Upload your resume, describe what you want, choose a Claude model, re-analyze everything after switching models; view and edit the AI instructions for each feature. [More ↓](#ai-instructions-skills) |
+| **Profile** | Upload your resume, describe what you want, choose a Claude model, re-analyze everything after switching models; view and edit the AI instructions for each feature; privacy protection settings (personal details are hidden before anything goes to the AI, [more ↓](#privacy-protection-hide-before-sending-restore-on-the-way-back)). [More ↓](#ai-instructions-skills) |
 
 <table>
 <tr><td><img src="docs/screenshots/en/plan.png" alt="Goals: weekly tracker"></td><td><img src="docs/screenshots/en/company.png" alt="Roles & Companies"></td></tr>
@@ -335,6 +335,33 @@ When the repo has a new version, run `git pull`, then tell Claude Code "Update m
 - Your resume is read into text in the browser and only the text is stored; the original file is never uploaded. Images and PDFs attached to work wins are stored as artifact files.
 - When Claude analyzes something, the relevant data is sent to Claude, just like a claude.ai conversation. Analyses that search the web (finding job descriptions, company research) never include your resume or personal data.
 
+### Privacy protection: hide before sending, restore on the way back
+
+"Privacy protection" in Profile is on by default. Before every call to Claude, details that could identify you or someone else are replaced with placeholders (such as `⟦NAME_1⟧`), and Claude's reply (streamed text and JSON included) is switched back to the original. The table that maps placeholders to the original text lives only in the browser's memory for that one call. It is never sent or saved.
+
+![Profile: privacy protection settings with the names and words to hide; "Try it" shows what would be sent](docs/screenshots/en/pii.png)
+
+The standard is the [18 identifiers of the HIPAA Safe Harbor method](https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html) from the US Department of Health and Human Services. Only details that can point to a specific person are hidden:
+
+| Hidden | How it's found |
+|---|---|
+| Your name and nicknames, other words you list | The lists in settings; "Find my name in my resume" suggests entries |
+| Email senders' names | Display names in Gmail headers (names that look like a company, such as "Contoso Recruiting", are kept) |
+| Taiwan ID and resident certificate numbers | The Ministry of the Interior checksum; also hidden when the checksum fails but the text says it is an ID |
+| Phone and fax numbers | Taiwan's NCC numbering plan (09 mobile, 02–08 landline) and international `+` formats |
+| Email, IP, credit cards, US SSN, password fields | Adapted from the general rules in [redact-pii](https://github.com/solvvy/redact-pii) (MIT); credit cards also pass a Luhn check |
+| Full addresses | District, road, section, lane, alley, number and floor are hidden; the city is kept |
+| Personal profile URLs | LinkedIn `/in/`, GitHub and personal social pages; job and company URLs are kept |
+| Passport, health insurance card, medical record, bank account, license and certificate numbers, license plates, device serial numbers, birth dates | Keywords around the number |
+
+**Kept on purpose**: schools, companies, job titles, skills, years of experience, cities, salary and interview times. The analysis needs them; some companies favor certain schools, for example, and hiding the school would hide that. This differs from HIPAA in two places. HIPAA hides cities too, but the city is kept here because matching a role's location needs it. HIPAA keeps only the year of dates tied to a person; here that applies to birth dates and employment periods in the resume, while interview times are kept so email scanning can fill in the tracker.
+
+**Not covered**: text and photos inside images can't be hidden automatically, so you get a reminder before an image is sent. Names that aren't on your lists (an interviewer's full name in a retro, for example) may not be caught. This reduces exposure; it is not a guarantee. How your data is handled is still governed by the AI provider's terms.
+
+To see exactly what is sent, turn on "Show me the hidden version before every send", or paste text under "Try it". With previews on, every send first lists which details were replaced and shows the full text that will go to Claude, and nothing is sent until you confirm. Image reminders appear here too.
+
+![Check before sending: each placeholder with its original text, then exactly what will be sent to Claude](docs/screenshots/en/pii-preview.png)
+
 ## Development
 
 ```
@@ -343,6 +370,8 @@ artifact/
   app.js             Logic for every page (Claude, Gmail, database calls)
   lib.js             Browser-independent logic: tracker parsing, LeetCode review schedule, weak-spot stats, etc.
   lib.test.js        Tests for lib.js: node --test artifact/lib.test.js
+  pii.js             Privacy masking before data goes to the AI: finds personal details, swaps in placeholders, restores the reply
+  pii.test.js        Tests for pii.js (all invented data): node --test artifact/pii.test.js
   skills.js          Default AI instructions generated from skills/*/SKILL.md and SKILL.en.md (don't edit by hand)
   i18n.js            Language switching: translates on-screen text from a dictionary and asks Claude to answer in English in English mode
   i18n-en.js         English dictionary (keys are the Chinese source text on screen)

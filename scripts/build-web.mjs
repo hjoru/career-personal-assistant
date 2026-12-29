@@ -1,5 +1,5 @@
 // 產生網頁版：把 artifact/ 的頁面和程式，加上 web/ 的執行環境，組成 web/dist/。
-// artifact 和網頁版共用同一份 app.js、lib.js、skills.js 和中英文對照表，改一次兩邊都有。
+// artifact 和網頁版共用同一份 app.js、lib.js、pii.js、skills.js 和中英文對照表，改一次兩邊都有。
 //   node scripts/build-web.mjs
 // 本機預覽：cd web/dist && python3 -m http.server 8080，打開 http://localhost:8080
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from "node:fs";
@@ -13,7 +13,7 @@ const out = join(root, "web", "dist");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-for (const f of ["app.js", "lib.js", "skills.js", "i18n.js", "i18n-en.js"]) cpSync(join(src, f), join(out, f));
+for (const f of ["app.js", "lib.js", "pii.js", "skills.js", "i18n.js", "i18n-en.js"]) cpSync(join(src, f), join(out, f));
 cpSync(join(root, "web", "runtime"), join(out, "runtime"), { recursive: true });
 cpSync(join(root, "web", "sw.js"), join(out, "sw.js"));
 
