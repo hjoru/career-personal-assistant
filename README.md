@@ -384,6 +384,8 @@ artifact/
 skills/              每個分析功能的 SKILL.md 與英文版 SKILL.en.md（artifact 的預設 AI 指示）
 install/             安裝 skill：AI 代理照 SKILL.md 把職涯秘書裝到使用者選的平台
   platforms/         每個平台一份安裝步驟、驗證與限制
+web/                 網頁版的執行環境（使用者自備 API key），見 web/README.md
+.github/workflows/   pages.yml：手動把網頁版部署到 GitHub Pages
 scripts/
   build-skills.mjs   把 skills/ 打包成 artifact/skills.js
 docs/screenshots/    README 的截圖（範例資料；en/ 是英文版）

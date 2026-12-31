@@ -31,7 +31,8 @@ async function start() {
     },
   });
   if (store) mountSettings(store);
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch((e) => console.warn("附件預覽無法使用", e));
+  // 相對路徑：放在子路徑（例如 GitHub Pages 的 /repo/）也註冊得到；不過附件網址是 /_blob/…，只有放在網域根目錄時預覽得到
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("附件預覽無法使用", e));
 }
 
 start();

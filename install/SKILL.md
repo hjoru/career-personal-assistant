@@ -16,8 +16,9 @@ description: 安裝職涯秘書（Career Personal Assistant）到使用者選的
 | 平台 | 要什麼 | AI 費用 | 文件 |
 |---|---|---|---|
 | claude.ai（建議） | claude.ai 帳號（Pro 以上）＋ Claude Code | 用 claude.ai 方案的額度，不用 API key | [platforms/claude-artifact.md](platforms/claude-artifact.md) |
+| 網頁版 | Claude 或 Gemini 的 API key、Node.js | 使用者的 API 帳戶付費 | [platforms/web-api-key.md](platforms/web-api-key.md) |
 
-使用者不確定時，問他：「你有 claude.ai 的付費帳號嗎？」有的話選 claude.ai。
+使用者不確定時，問他：「你有 claude.ai 的付費帳號嗎？」有的話選 claude.ai；沒有、但有（或願意申請）API key 的話選網頁版。
 
 ## 每個平台都要遵守
 

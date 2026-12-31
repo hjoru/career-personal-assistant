@@ -383,6 +383,8 @@ artifact/
 skills/              SKILL.md and English SKILL.en.md for each feature (the artifact's default AI instructions)
 install/             Install skill: an AI agent follows SKILL.md to set up the app on the platform the user picks
   platforms/         Install steps, checks and limits for each platform
+web/                 Runtime for the web version (bring your own API key); see web/README.md
+.github/workflows/   pages.yml: deploy the web version to GitHub Pages, run by hand
 scripts/
   build-skills.mjs   Bundles skills/ into artifact/skills.js
 docs/screenshots/    README screenshots (sample data; en/ for English)
