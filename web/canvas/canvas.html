@@ -5,8 +5,8 @@
 const apiKey = "";
 // Gemini Canvas 只接受它目前主推的模型；全部失敗時，把 Canvas 能用的模型名稱加到最前面
 const MODELS = ["gemini-2.5-flash-preview-05-20","gemini-2.5-flash","gemini-3-flash-preview","gemini-3.5-flash","gemini-3.8-flash","gemini-flash-latest"];
-// 程式從這裡載入（hjoru/career-personal-assistant 的 main），跟 claude.ai 版是同一份
-const SRC = "https://cdn.jsdelivr.net/gh/hjoru/career-personal-assistant@main/";
+// 程式從這裡載入（hjoru/career-personal-assistant 的 gemini-canvas），跟 claude.ai 版是同一份
+const SRC = "https://cdn.jsdelivr.net/gh/hjoru/career-personal-assistant@gemini-canvas/";
 window.__jhCanvas = {
   models: MODELS,
   ask: (model, body, signal) => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal }),
