@@ -212,7 +212,8 @@ test("skills/ 的 SKILL.md 格式正確，而且 skills.js 跟它們一致", asy
   const fs = require("node:fs");
   const path = require("node:path");
   const dir = path.join(__dirname, "..", "skills");
-  for (const name of fs.readdirSync(dir)) {
+  // 只看資料夾：macOS 的 .DS_Store 之類的檔案不是 skill
+  for (const name of fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)) {
     const p = JH.parseSkill(fs.readFileSync(path.join(dir, name, "SKILL.md"), "utf8"));
     assert.equal(p.name, name);
     assert.ok(p.description.length > 20 && p.body.length > 50, name);
