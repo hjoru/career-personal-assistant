@@ -223,3 +223,10 @@ test("skills/ 的 SKILL.md 格式正確，而且 skills.js 跟它們一致", asy
   const { bundle } = await import(path.join(__dirname, "..", "scripts", "build-skills.mjs"));
   assert.equal(fs.readFileSync(path.join(__dirname, "skills.js"), "utf8"), bundle(), "skills.js 過期了：執行 node scripts/build-skills.mjs");
 });
+
+test("design/bundle.md 跟設計稿和功能 skill 一致", async () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const { bundle } = await import(path.join(__dirname, "..", "scripts", "build-design-bundle.mjs"));
+  assert.equal(fs.readFileSync(path.join(__dirname, "..", "design", "bundle.md"), "utf8"), bundle(), "design/bundle.md 過期了：執行 node scripts/build-design-bundle.mjs");
+});

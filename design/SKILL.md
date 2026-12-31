@@ -391,7 +391,7 @@ function createMasker() → { mask(text), unmask(text), unmaskDeep(obj), size(),
 
 ## 6. AI 指示：用 skills/ 裡的功能 skill
 
-每個 AI 功能的指示**不要自己寫**，用使用者一起提供的功能 skill 檔（`skills/<名稱>/SKILL.md`，repo：github.com/hjoru/career-personal-assistant）。把每個 skill 檔的內容原樣存成程式裡的字串常數（例如 `const SKILLS = { "job-fit": "…", … }`），呼叫 AI 時組成：
+每個 AI 功能的指示**不要自己寫**，用功能 skill 檔（`skills/<名稱>/SKILL.md`，repo：github.com/hjoru/career-personal-assistant）。合併版 `design/bundle.md` 的最後有「附錄：功能 skill」，每個 skill 包在 `<skill name="名稱">…</skill>` 裡；沒有附錄時由使用者另外提供。把每個 skill 檔的內容原樣存成程式裡的字串常數（例如 `const SKILLS = { "job-fit": "…", … }`），呼叫 AI 時組成：
 
 ```
 <skill 內文：去掉開頭 --- 之間的 frontmatter、第一行 # 標題，以及「## 輸出（獨立使用時）」那一段到下一個 ## 之前>
@@ -405,7 +405,7 @@ function createMasker() → { mask(text), unmask(text), unmaskDeep(obj), size(),
 ```
 
 - 「## 輸出（獨立使用時）」是給人直接用 skill 時的格式，在 app 裡要換成下表的輸出格式，畫面才能照欄位顯示。
-- 使用者沒提供某個 skill 檔時，先問他要，不要自己編指示。
+- 附錄裡沒有、使用者也沒提供某個 skill 時，先問他要，不要自己編指示。
 - 所有呼叫都加上：「用繁體中文（台灣用語）回答。履歷沒寫的就說沒寫，不要編造經歷。」要 JSON 的再加：「只回 JSON，不要其他文字。」
 - 「我的檔案」最下面放一張「AI 指示」卡片：列出每個 skill，可以展開查看、修改（存在 `settings.skills[名稱]`）、還原成預設。
 
@@ -432,7 +432,7 @@ function createMasker() → { mask(text), unmask(text), unmaskDeep(obj), size(),
 
 ## 7. 分階段做法與驗收
 
-Canvas 一次能產生的程式有限，所以分六個階段，每個階段在同一個 Canvas 上加。使用者每個階段會提供這份設計稿和該階段需要的功能 skill 檔，並說「請做第 N 階段」。每階段做完，照驗收清單自己檢查，並告訴使用者這階段做了什麼、下一階段是什麼、要準備哪些 skill 檔。
+Canvas 一次能產生的程式有限，所以分六個階段，每個階段在同一個 Canvas 上加。使用者會提供這份設計稿（合併版已附上全部功能 skill；單獨版則每個階段附上該階段需要的 skill 檔），並說「請做第 N 階段」。每階段做完，照驗收清單自己檢查，並告訴使用者這階段做了什麼、下一階段是什麼、要準備哪些 skill 檔。
 
 | 階段 | 內容 | 需要的功能 skill | 驗收 |
 |---|---|---|---|
