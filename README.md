@@ -20,7 +20,9 @@
 2. 打開桌面版上方的 **Code** 分頁，選一個空資料夾（例如在「文件」裡新增一個「職涯秘書」資料夾）。
 3. 把下面這段話整段貼上送出，中間跳出詢問時按「允許」：
 
-   > 幫我從 https://github.com/hjoru/career-personal-assistant 下載職涯秘書，把 artifact 資料夾裡的 index.html、app.js、lib.js、skills.js、i18n.js、i18n-en.js 建立成我的 artifact，標題「職涯秘書 Career Personal Assistant」，照 artifact/capabilities.json 宣告 capabilities，最後給我連結。
+   > 幫我安裝職涯秘書：從 https://github.com/hjoru/career-personal-assistant 下載，讀 install/SKILL.md，照裡面的步驟裝到我的 claude.ai。
+
+   Claude 會照 repo 裡的[安裝 skill](install/SKILL.md) 建立你的 artifact、驗證，最後給你連結。
 
 4. 打開它給你的連結，到「我的檔案」**上傳履歷**、寫下想找的工作，就可以開始用了（見下一節）。
 
@@ -303,7 +305,7 @@
 
 2. 跟 Claude Code 說：
 
-   > 把 `artifact/` 裡的 index.html、app.js、lib.js、skills.js、i18n.js、i18n-en.js 建立成我的 artifact，標題「職涯秘書 Career Personal Assistant」，然後照 `artifact/capabilities.json` 宣告 capabilities。
+   > 把 `artifact/` 裡的 index.html、app.js、lib.js、pii.js、skills.js、i18n.js、i18n-en.js 建立成我的 artifact，標題「職涯秘書 Career Personal Assistant」，然後照 `artifact/capabilities.json` 宣告 capabilities。
 
    它會回你一個 `claude.ai/artifact/...` 連結。這份 artifact 一開始只有你看得到。
 
@@ -380,6 +382,8 @@ artifact/
   i18n-en.js         英文對照表（key 是畫面上的中文原文）
   capabilities.json  artifact 要宣告的 capabilities
 skills/              每個分析功能的 SKILL.md 與英文版 SKILL.en.md（artifact 的預設 AI 指示）
+install/             安裝 skill：AI 代理照 SKILL.md 把職涯秘書裝到使用者選的平台
+  platforms/         每個平台一份安裝步驟、驗證與限制
 scripts/
   build-skills.mjs   把 skills/ 打包成 artifact/skills.js
 docs/screenshots/    README 的截圖（範例資料；en/ 是英文版）

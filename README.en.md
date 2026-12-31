@@ -20,7 +20,9 @@ The instructions behind every analysis are published as [Claude skills](#ai-inst
 2. Open the **Code** tab at the top of the app and pick an empty folder (for example, create a "Career Assistant" folder in Documents).
 3. Paste this whole message and send it. Click "Allow" when asked:
 
-   > Download Career Personal Assistant from https://github.com/hjoru/career-personal-assistant, create my artifact from index.html, app.js, lib.js, skills.js, i18n.js and i18n-en.js in the artifact folder, titled "職涯秘書 Career Personal Assistant", declare capabilities from artifact/capabilities.json, then give me the link.
+   > Install Career Personal Assistant for me: download https://github.com/hjoru/career-personal-assistant, read install/SKILL.md and follow its steps to set it up on my claude.ai.
+
+   Claude follows the repo's [install skill](install/SKILL.md): it creates your artifact, checks it works, and gives you the link.
 
 4. Open the link, go to **Profile**, **upload your resume** and describe what you're looking for, and you're ready (see the next section).
 
@@ -302,7 +304,7 @@ This is the [quick start](#quick-start-no-coding-about-5-minutes) above. If Clau
 
 2. Tell Claude Code:
 
-   > Create my artifact from index.html, app.js, lib.js, skills.js, i18n.js and i18n-en.js in `artifact/`, titled "職涯秘書 Career Personal Assistant", then declare capabilities from `artifact/capabilities.json`.
+   > Create my artifact from index.html, app.js, lib.js, pii.js, skills.js, i18n.js and i18n-en.js in `artifact/`, titled "職涯秘書 Career Personal Assistant", then declare capabilities from `artifact/capabilities.json`.
 
    It replies with a `claude.ai/artifact/...` link. The artifact starts out visible only to you.
 
@@ -379,6 +381,8 @@ artifact/
   i18n-en.js         English dictionary (keys are the Chinese source text on screen)
   capabilities.json  Capabilities the artifact declares
 skills/              SKILL.md and English SKILL.en.md for each feature (the artifact's default AI instructions)
+install/             Install skill: an AI agent follows SKILL.md to set up the app on the platform the user picks
+  platforms/         Install steps, checks and limits for each platform
 scripts/
   build-skills.mjs   Bundles skills/ into artifact/skills.js
 docs/screenshots/    README screenshots (sample data; en/ for English)
