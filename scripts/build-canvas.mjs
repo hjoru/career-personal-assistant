@@ -2,7 +2,7 @@
 // Canvas 的內容是 Gemini 生成出來的，整個 app（約 640KB）它沒辦法原樣輸出，只會重寫成別的東西。
 // 所以 Canvas 裡只放這個幾 KB 的載入頁：它負責呼叫 Gemini（Canvas 會代填 key），
 // 其他頁面和程式從 jsDelivr 載入這個 repo 的原始檔，跟 artifact 版是同一份。
-//   node scripts/build-canvas.mjs                         預設：hjoru/career-personal-assistant 的 gemini-canvas 分支（實驗中，還沒併進 main）
+//   node scripts/build-canvas.mjs                         預設：hjoru/career-personal-assistant 的 main
 //   node scripts/build-canvas.mjs --repo 帳號/repo --ref <commit 或 tag>   用自己的 fork，或固定在某個版本
 //   node scripts/build-canvas.mjs --out 檔案路徑           輸出到別的地方（預設 web/canvas/canvas.html）
 //   node scripts/build-canvas.mjs --src http://localhost:8080/ --out …   本機測試：從 repo 根目錄的本機伺服器載入
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (name, def) => { const i = process.argv.indexOf(name); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : def; };
 const repo = arg("--repo", "hjoru/career-personal-assistant");
-const ref = arg("--ref", "gemini-canvas");
+const ref = arg("--ref", "main");
 const out = resolve(arg("--out", join(root, "web", "canvas", "canvas.html")));
 if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error(`--repo 要是「帳號/repo」：${repo}`);
 if (!/^[\w./-]+$/.test(ref)) throw new Error(`--ref 格式不對：${ref}`);

@@ -4,8 +4,6 @@
 
 **實驗性**：Canvas 代填 key 的做法 Google 沒有公開文件，接受哪些模型也會變，隨時可能不能用。要穩定的話，用 claude.ai 或網頁版。
 
-**這個平台只在 `gemini-canvas` 分支上，還沒併進 main。** 安裝時要用這個分支的檔案：`git clone -b gemini-canvas https://github.com/hjoru/career-personal-assistant.git`，或在 GitHub 上切到 gemini-canvas 分支再看檔案。
-
 ## 為什麼不能直接把 app 貼進 Canvas
 
 Canvas 裡的程式碼是 Gemini **生成**出來的。整個 app 約 640KB，Gemini 沒辦法原樣輸出，只會照它的理解重寫成另一個「類似的」app：風格不同、功能不同，個資遮罩也不是原本的規則。
@@ -20,14 +18,16 @@ Canvas 裡的程式碼是 Gemini **生成**出來的。整個 app 約 640KB，Ge
 ## 步驟
 
 1. **拿到載入頁**：`web/canvas/canvas.html`。
-   - 使用者直接用原作者的版本：用這份就好（程式來源是 `hjoru/career-personal-assistant` 的 `gemini-canvas` 分支）。網址：https://github.com/hjoru/career-personal-assistant/blob/gemini-canvas/web/canvas/canvas.html ，按 Raw 全選複製。
+   - 使用者直接用原作者的版本：用這份就好（程式來源是 `hjoru/career-personal-assistant` 的 `main`）。網址：https://github.com/hjoru/career-personal-assistant/blob/main/web/canvas/canvas.html ，按 Raw 全選複製。
    - 使用者有自己的 fork、或想固定在某個版本：`node scripts/build-canvas.mjs --repo 帳號/repo --ref <commit 或 tag>`，用產生出來的檔案。fork 必須是公開的（jsDelivr 只能讀公開 repo），而且已經 push。
 2. **請使用者到 Gemini 開 Canvas**，貼上下面這段話，後面接載入頁的完整內容：
 
-   > 請把下面這段 HTML 原封不動放進 Canvas 並執行預覽。不要修改、刪減、重排或重寫任何一個字，也不要加任何程式碼或樣式。
+   > 用下面這段 HTML 建立一個 Canvas 網頁。這是一個載入器，會從 jsDelivr 載入完整的 app，所以請不要重寫成別的 app，也不要加 React、Tailwind 或其他樣式。程式碼請照原樣使用。
+
+   一定要**貼上文字**，不要附加檔案或 ZIP：Gemini 讀不到 ZIP 裡的內容。也不要只要求「一字不改」：Gemini 會說 Canvas 是依指令生成網頁、不保證原樣；說明這是載入器比較有用。
 
    你（AI 代理）不能替使用者操作 Gemini：把載入頁內容和上面那句話一起給使用者，請他自己貼。
-3. **請使用者確認 Gemini 沒有改動**：Canvas 的程式碼開頭應該有 `const apiKey = "";`，而且有一行 `const SRC = "https://cdn.jsdelivr.net/gh/...`。如果 Gemini 改寫了（例如出現 React、Tailwind、`import React`），請使用者回覆「你改了程式碼，請改回我給你的原文，一字不改」。
+3. **請使用者確認 Gemini 沒有改掉關鍵的部分**：註解、排版被改沒關係，但要有 `const apiKey = "";`、`const SRC = "https://cdn.jsdelivr.net/gh/...` 和 `fetch(SRC + "artifact/index.html")`。如果 Gemini 改寫了（例如出現 React、Tailwind、`import React`），請使用者回覆「你改了程式碼，請改回我給你的原文，一字不改」。
 
 ## 驗證
 
