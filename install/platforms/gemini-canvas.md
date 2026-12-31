@@ -4,6 +4,8 @@
 
 **實驗性**：Canvas 代填 key 的做法 Google 沒有公開文件，接受哪些模型也會變，隨時可能不能用。要穩定的話，用 claude.ai 或網頁版。
 
+**這個平台只在 `gemini-canvas` 分支上，還沒併進 main。** 安裝時要用這個分支的檔案：`git clone -b gemini-canvas https://github.com/hjoru/career-personal-assistant.git`，或在 GitHub 上切到 gemini-canvas 分支再看檔案。
+
 ## 為什麼不能直接把 app 貼進 Canvas
 
 Canvas 裡的程式碼是 Gemini **生成**出來的。整個 app 約 640KB，Gemini 沒辦法原樣輸出，只會照它的理解重寫成另一個「類似的」app：風格不同、功能不同，個資遮罩也不是原本的規則。
@@ -18,7 +20,7 @@ Canvas 裡的程式碼是 Gemini **生成**出來的。整個 app 約 640KB，Ge
 ## 步驟
 
 1. **拿到載入頁**：`web/canvas/canvas.html`。
-   - 使用者直接用原作者的版本：用這份就好（程式來源是 `hjoru/career-personal-assistant` 的 `main`）。
+   - 使用者直接用原作者的版本：用這份就好（程式來源是 `hjoru/career-personal-assistant` 的 `gemini-canvas` 分支）。網址：https://github.com/hjoru/career-personal-assistant/blob/gemini-canvas/web/canvas/canvas.html ，按 Raw 全選複製。
    - 使用者有自己的 fork、或想固定在某個版本：`node scripts/build-canvas.mjs --repo 帳號/repo --ref <commit 或 tag>`，用產生出來的檔案。fork 必須是公開的（jsDelivr 只能讀公開 repo），而且已經 push。
 2. **請使用者到 Gemini 開 Canvas**，貼上下面這段話，後面接載入頁的完整內容：
 
@@ -48,5 +50,5 @@ Canvas 裡的程式碼是 Gemini **生成**出來的。整個 app 約 640KB，Ge
 
 - **一直停在「職涯秘書載入中…」或顯示「載入失敗」**：Canvas 擋掉了從 jsDelivr 載入程式，或使用者的網路連不到 jsDelivr。把畫面上的錯誤訊息記下來回報。
 - **按 AI 功能出現「Gemini Canvas 不接受這些模型」**：Canvas 換了主推的模型。請使用者問 Gemini「Canvas 現在呼叫 Gemini API 用哪個模型名稱」，把名稱加到載入頁 `const MODELS = [...]` 的最前面，再請 Gemini 照樣更新 Canvas。
-- **更新 repo 之後 Canvas 還是舊版**：jsDelivr 會快取 `main` 一段時間（可能長達半天）。要立即生效，用 `--ref <commit>` 重新產生載入頁、貼一次新的。
+- **更新 repo 之後 Canvas 還是舊版**：jsDelivr 會快取分支一段時間（可能長達半天）。要立即生效，用 `--ref <commit>` 重新產生載入頁、貼一次新的。
 - **畫面變成另一種風格（側欄、紫色）**：Gemini 重寫了程式碼，回到步驟 3。
