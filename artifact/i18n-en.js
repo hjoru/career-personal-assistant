@@ -1285,6 +1285,8 @@ window.JH_EN = {
   "儲存並測試": "Save and test",
   "刪除這台裝置上的 key": "Remove the key from this device",
   "備份資料": "Back up data",
+  "這個版本在 Gemini Canvas 裡執行，由 Canvas 代為呼叫 Gemini，不用 API key，用的是你登入的 Gemini 帳號。模型由 Canvas 決定，不能指定。": "This version runs in Gemini Canvas. Canvas calls Gemini for you with the Gemini account you're signed in to, so no API key is needed. Canvas picks the model; it can't be changed.",
+  "這個環境不能存資料：關掉或重新整理頁面，資料就會不見。請常用下面的「匯出備份」存一份，下次打開時再匯入。": "This environment can't save data: closing or reloading the page loses it. Use Export backup below often, and import it next time you open the page.",
   "資料只存在這個瀏覽器裡。換電腦或清除瀏覽器資料之前，請先匯出備份；附件的原始檔不會包含在備份裡。": "Your data lives only in this browser. Export a backup before switching computers or clearing browser data; original attachment files aren't included.",
   "匯出備份": "Export backup",
   "匯入備份": "Import backup",

@@ -5,6 +5,21 @@ import { loadConfig, saveConfig, listModels, PROVIDERS, TIERS } from "./ai.js";
 const $ = (id) => document.getElementById(id);
 const t = (s, v) => window.JH_I18N?.t?.(s, v) ?? s;
 
+const BACKUP = `
+  <details style="margin-top:14px;background:var(--sunk);border-radius:18px;padding:14px 16px">
+    <summary style="cursor:pointer;font-weight:700">備份資料</summary>
+    <p class="cap" style="margin:8px 0 10px">資料只存在這個瀏覽器裡。換電腦或清除瀏覽器資料之前，請先匯出備份；附件的原始檔不會包含在備份裡。</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="web-export">匯出備份</button><label class="btn sm" for="web-import" style="cursor:pointer">匯入備份</label><input type="file" id="web-import" hidden accept=".json,application/json"><span class="cap" id="web-backup-status" style="margin:0"></span></div>
+  </details>`;
+
+// Gemini Canvas 版：AI 由 Canvas 提供，沒有 key 和模型可以設定
+const CANVAS_CARD = `
+<div class="card sec" id="web-ai-card">
+  <div class="card-head" style="margin-bottom:8px"><span class="tile t2" aria-hidden="true">✦</span><div><h2>AI 設定</h2><p class="cap">這個版本在 Gemini Canvas 裡執行，由 Canvas 代為呼叫 Gemini，不用 API key，用的是你登入的 Gemini 帳號。模型由 Canvas 決定，不能指定。</p></div></div>
+  <p class="notice hidden" id="web-memory">這個環境不能存資料：關掉或重新整理頁面，資料就會不見。請常用下面的「匯出備份」存一份，下次打開時再匯入。</p>
+${BACKUP}
+</div>`;
+
 const CARD = `
 <div class="card sec" id="web-ai-card">
   <div class="card-head" style="margin-bottom:8px"><span class="tile t2" aria-hidden="true">✦</span><div><h2>AI 設定</h2><p class="cap">網頁版用你自己的 API key 呼叫 AI，費用由你的 API 帳戶支付。key 只存在這台裝置的瀏覽器裡，不會存進資料庫，也不會傳到 AI 服務以外的地方。</p></div></div>
@@ -14,16 +29,20 @@ const CARD = `
   </div>
   <p class="cap" style="margin:10px 0 0"><a id="web-key-link" target="_blank" rel="noopener noreferrer"></a></p>
   <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn pri" type="button" id="web-save">儲存並測試</button><button class="btn" type="button" id="web-clear">刪除這台裝置上的 key</button><span class="cap" id="web-status" style="margin:0"></span></div>
-  <details style="margin-top:14px;background:var(--sunk);border-radius:18px;padding:14px 16px">
-    <summary style="cursor:pointer;font-weight:700">備份資料</summary>
-    <p class="cap" style="margin:8px 0 10px">資料只存在這個瀏覽器裡。換電腦或清除瀏覽器資料之前，請先匯出備份；附件的原始檔不會包含在備份裡。</p>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="web-export">匯出備份</button><label class="btn sm" for="web-import" style="cursor:pointer">匯入備份</label><input type="file" id="web-import" hidden accept=".json,application/json"><span class="cap" id="web-backup-status" style="margin:0"></span></div>
-  </details>
+${BACKUP}
 </div>`;
 
-export function mountSettings({ exportAll, importAll }) {
+export function mountSettings({ exportAll, importAll, persistent = true }, { canvas = false } = {}) {
   const md = $("md-card");
   if (!md || $("web-ai-card")) return;
+  if (canvas) {
+    md.insertAdjacentHTML("beforebegin", CANVAS_CARD);
+    md.classList.add("hidden");
+    $("web-memory").classList.toggle("hidden", persistent);
+    hideArtifactOnly();
+    mountBackup(exportAll, importAll);
+    return;
+  }
   md.insertAdjacentHTML("beforebegin", CARD);
 
   // 我的檔案的說明：資料存在瀏覽器，不是 artifact
@@ -91,6 +110,10 @@ export function mountSettings({ exportAll, importAll }) {
     $("web-status").textContent = t("已刪除。");
   });
 
+  mountBackup(exportAll, importAll);
+}
+
+function mountBackup(exportAll, importAll) {
   $("web-export").addEventListener("click", async () => {
     const data = await exportAll();
     const a = document.createElement("a");
