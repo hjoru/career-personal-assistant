@@ -70,6 +70,8 @@
 <tr><td align="center">重要面談復盤與弱項題型</td><td align="center">技能練習：LeetCode 推薦與複習</td></tr>
 <tr><td><img src="docs/screenshots/pipeline.png" alt="機會追蹤"></td><td><img src="docs/screenshots/wins.png" alt="工作戰績"></td></tr>
 <tr><td align="center">機會追蹤與 Gmail 同步</td><td align="center">工作戰績</td></tr>
+<tr><td><img src="docs/screenshots/practice-live.png" alt="模擬演練"></td><td><img src="docs/screenshots/pii.png" alt="個資保護"></td></tr>
+<tr><td align="center">模擬演練：語音面試與追問</td><td align="center">個資保護：送給 AI 前先遮個資</td></tr>
 </table>
 
 手機上是底部圖示導覽：

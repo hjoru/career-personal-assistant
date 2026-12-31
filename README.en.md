@@ -70,6 +70,8 @@ Your resume is read into text inside your browser. **The original file is never 
 <tr><td align="center">Debriefs and weak question types</td><td align="center">Skills: LeetCode picks and review</td></tr>
 <tr><td><img src="docs/screenshots/en/pipeline.png" alt="Pipeline"></td><td><img src="docs/screenshots/en/wins.png" alt="Work Wins"></td></tr>
 <tr><td align="center">Pipeline with Gmail sync</td><td align="center">Work wins</td></tr>
+<tr><td><img src="docs/screenshots/en/practice-live.png" alt="Mock practice"></td><td><img src="docs/screenshots/en/pii.png" alt="Privacy protection"></td></tr>
+<tr><td align="center">Mock practice: voice interview with follow-ups</td><td align="center">Privacy protection: personal details hidden before AI</td></tr>
 </table>
 
 On a phone, navigation moves to icons at the bottom:
