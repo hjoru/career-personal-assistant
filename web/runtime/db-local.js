@@ -2,7 +2,6 @@
 //   db.doc("集合/id").get / set / update / delete / onSnapshot
 //   db.collection("集合").orderBy(欄位, "desc").limit(n).onSnapshot / get
 // 資料先全部讀進記憶體，寫入時同步存進 IndexedDB，並通知同一個瀏覽器的其他分頁。
-// { memory: true }：不存檔，只放記憶體（給不能用 IndexedDB 的環境，例如某些內嵌預覽）；關掉頁面資料就沒了。
 import { openIdb, tx, readAll } from "./idb.js";
 
 const clone = (v) => (v === undefined ? undefined : structuredClone(v));
@@ -21,13 +20,12 @@ function compare(a, b) {
   return a < b ? -1 : 1;
 }
 
-export async function openLocalDb({ memory = false } = {}) {
-  const idb = memory ? null : await openIdb();
-  const save = (mode, fn) => (idb ? tx(idb, "docs", mode, fn) : Promise.resolve(undefined));
-  const mem = new Map(idb ? await readAll(idb, "docs") : []); // "集合/id" -> 資料
+export async function openLocalDb() {
+  const idb = await openIdb();
+  const mem = new Map(await readAll(idb, "docs")); // "集合/id" -> 資料
   const docSubs = new Map(); // path -> Set(callback)
   const colSubs = new Map(); // 集合 -> Set({ q, cb })
-  const chan = idb && "BroadcastChannel" in self ? new BroadcastChannel("jh-web-db") : null;
+  const chan = "BroadcastChannel" in self ? new BroadcastChannel("jh-web-db") : null;
   const meta = { fromCache: false, hasPendingWrites: false };
 
   const docSnap = (path) => {
@@ -60,10 +58,10 @@ export async function openLocalDb({ memory = false } = {}) {
     splitPath(path);
     if (data === undefined) {
       mem.delete(path);
-      await save("readwrite", (st) => st.delete(path));
+      await tx(idb, "docs", "readwrite", (st) => st.delete(path));
     } else {
       mem.set(path, data);
-      await save("readwrite", (st) => st.put(data, path));
+      await tx(idb, "docs", "readwrite", (st) => st.put(data, path));
     }
     notify(path);
     chan?.postMessage({ path });
@@ -73,7 +71,7 @@ export async function openLocalDb({ memory = false } = {}) {
   if (chan) chan.onmessage = async ({ data }) => {
     const path = data?.path;
     if (!path) return;
-    const v = await save("readonly", (st) => st.get(path)).catch(() => undefined);
+    const v = await tx(idb, "docs", "readonly", (st) => st.get(path)).catch(() => undefined);
     if (v === undefined) mem.delete(path); else mem.set(path, v);
     notify(path);
   };
@@ -146,5 +144,5 @@ export async function openLocalDb({ memory = false } = {}) {
     return n;
   }
 
-  return { api, assets: idb ? assets : null, exportAll, importAll, persistent: !!idb };
+  return { api, assets, exportAll, importAll };
 }

@@ -385,12 +385,9 @@ skills/              每個分析功能的 SKILL.md 與英文版 SKILL.en.md（a
 install/             安裝 skill：AI 代理照 SKILL.md 把職涯秘書裝到使用者選的平台
   platforms/         每個平台一份安裝步驟、驗證與限制
 web/                 網頁版的執行環境（使用者自備 API key），見 web/README.md
-  canvas/canvas.html Gemini Canvas 的載入頁（由 scripts/build-canvas.mjs 產生）
 .github/workflows/   pages.yml：手動把網頁版部署到 GitHub Pages
 scripts/
   build-skills.mjs   把 skills/ 打包成 artifact/skills.js
-  build-web.mjs      產生網頁版 web/dist/
-  build-canvas.mjs   產生 Gemini Canvas 的載入頁
 docs/screenshots/    README 的截圖（範例資料；en/ 是英文版）
 ```
 

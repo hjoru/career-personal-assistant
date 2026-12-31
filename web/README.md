@@ -37,12 +37,8 @@ web/
     db-local.js     類似 Firestore 介面的本機資料庫
     ai.js           Claude（@anthropic-ai/sdk）與 Gemini（@google/genai）
     speech.js       朗讀、語音輸入
-    settings-ui.js  AI 設定、備份、還沒設定 key 的提醒（Canvas 版只有說明和備份）
-    canvas-main.js  Gemini Canvas 版的入口：AI 由 Canvas 代為呼叫，不能存資料時改放記憶體
-    canvas-ai.js    Gemini Canvas 版呼叫 Gemini：依序試載入頁的 MODELS，記住能用的
+    settings-ui.js  AI 設定、備份、還沒設定 key 的提醒
     idb.js          IndexedDB 小工具
   sw.js             附件的 service worker
-  canvas/
-    canvas.html     放進 Gemini Canvas 的載入頁（約 3KB），其他程式從 jsDelivr 載入；見 install/platforms/gemini-canvas.md
 scripts/build-web.mjs
 ```

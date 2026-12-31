@@ -40,15 +40,15 @@ function pickModel(provider, opts) {
   return { model: TIERS[provider][tier], fromTier: true };
 }
 
-export async function toBase64(blob) {
+async function toBase64(blob) {
   const buf = new Uint8Array(await blob.arrayBuffer());
   let s = "";
   for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   return btoa(s);
 }
-export const IMG_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+const IMG_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
-export function asTurns(input) {
+function asTurns(input) {
   if (typeof input === "string") return [{ role: "user", content: input }];
   const turns = (Array.isArray(input) ? input : []).map((t) => ({ role: t.role === "assistant" ? "assistant" : "user", content: String(t.content ?? "") }));
   if (!turns.length || turns[0].role !== "user") turns.unshift({ role: "user", content: "（開始）" });
