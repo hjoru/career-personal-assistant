@@ -2,6 +2,8 @@
 
 給自動同步用的 Claude Code 看：這個 repo（上游）有新 commit 時，照這份把改動移植到 Google 版 repo [`career-personal-assistant-google-ai`](https://github.com/hjoru/career-personal-assistant-google-ai)。人要手動移植時也照這份做。
 
+Google 版 repo 另外有一份 `docs/skills/claude-artifact-to-aistudio/SKILL.md`，記錄**第一次**怎麼把 artifact 改寫成 Google AI Studio 網頁應用（轉接層怎麼做、伺服端 AI 路由、建置期去品牌化、踩過的雷）。這份 guideline 講的是**之後每次**上游有新改動時怎麼同步。兩份衝突時以這份為準（例如那份說清掉 `.github/`，但同步用的 workflow 要留著）；移植轉接層時，那份的技術細節和避坑清單要遵守。
+
 **改了這個 repo 的結構（搬檔案、加新的執行期能力、改 `web/runtime/` 的介面）時，同一個 commit 要更新這份 guideline**，不然下一次自動同步會照舊的規則做。
 
 ## 1. 原則
@@ -15,11 +17,11 @@
 
 | 類別 | 檔案 | 怎麼處理 |
 |---|---|---|
-| 共用（原樣複製） | `artifact/`（全部）、`skills/`、`LICENSE` | 同步腳本已經直接複製上游版本，**不要再改**。需要 Google 版不同的地方，改轉接層或 build 轉換 |
-| 轉接（照 diff 移植） | `web/runtime/ai.js`、`main.js`、`settings-ui.js`、`db-local.js`、`idb.js`、`shim.js`、`speech.js`、`web/sw.js`、`scripts/build-web.mjs`、`web/README.md`、`README.md`、`README.en.md`、`install/SKILL.md`、`install/platforms/*.md` | 看上游這次對它們的 diff，把**跟平台無關的部分**移植過去，Google 版特有的內容保留（見第 3 節） |
-| 只在 Google 版（不要動） | `server.js`、`package.json`、`bun.lock`、`metadata.json`、`firebase-applet-config.json`、`public/`、`web/runtime/gmail.js`、`web/runtime/canvas-*.js`、`web/canvas/`、`scripts/build-canvas.mjs`、`install/platforms/gemini-canvas.md`、`docs/screenshots/` | 除非第 3 節說要改（例如新的模型等級要加到 `server.js`），否則不動 |
-| 各自維護（不同步） | `.github/`、`.upstream-sha` | 兩邊各有自己的 workflow，不互相複製 |
-| 只在上游（不要搬） | `docs/porting/`、`docs/articles/` | 不複製到 Google 版 |
+| 共用（原樣複製） | `artifact/`（`capabilities.json` 除外）、`skills/`、`LICENSE` | 同步腳本已經直接複製上游版本，**不要再改**。需要 Google 版不同的地方，改轉接層或 build 轉換 |
+| 轉接（照 diff 移植） | `web/runtime/ai.js`、`main.js`、`settings-ui.js`、`db-local.js`、`idb.js`、`shim.js`、`speech.js`、`web/sw.js`、`scripts/build-web.mjs`、`README.md`、`README.en.md` | 看上游這次對它們的 diff，把**跟平台無關的部分**移植過去，Google 版特有的內容保留（見第 3 節） |
+| 只在 Google 版（不要動） | `server.js`、`package.json`、`bun.lock`、`metadata.json`、`firebase-applet-config.json`、`public/`、`web/runtime/gmail.js`、`docs/skills/`、`docs/screenshots/` | 除非第 3 節說要改（例如新的模型等級要加到 `server.js`），否則不動 |
+| 各自維護（不同步） | `.github/`、`.upstream-sha` | Google 版只留同步用的 `.github/workflows/sync-upstream.yml` |
+| 只在上游（不要搬） | `artifact/capabilities.json`（claude.ai artifact 才用得到）、`install/`、`web/README.md`、`.github/workflows/pages.yml`、`docs/porting/`、`docs/articles/` | Google 版已經刪掉，不要加回來。上游在 `install/` 改了跟功能有關的說明，改寫到 Google 版 README 對應的段落 |
 
 上游新增的檔案：`artifact/`、`skills/` 底下的由腳本複製；其他位置的，依它的用途歸到上表的類別，在 PR 說明寫出你怎麼歸類。
 
@@ -56,12 +58,12 @@
 ### 3.4 英文對照表
 
 - `artifact/i18n-en.js` 是共用檔案，原樣複製。
-- **只有 Google 版才有的中文字串**（例如 Canvas、Gmail 連線卡片的文字），英文翻譯不能放在 `artifact/i18n-en.js`，同步時會被覆蓋。要在 `scripts/build-web.mjs` 產生 `web/dist/i18n-en.js` 時加進去。
-- 每次同步後檢查：Google 版自己的畫面（`settings-ui.js`、`canvas-main.js`、`gmail.js`）用到的中文字串，在 `web/dist/i18n-en.js` 都還查得到。
+- **只有 Google 版才有的中文字串**（例如 Gmail 連線卡片、預設 AI 狀態的文字），英文翻譯不能放在 `artifact/i18n-en.js`，同步時會被覆蓋。要在 `scripts/build-web.mjs` 產生 `web/dist/i18n-en.js` 時加進去。
+- 每次同步後檢查：Google 版自己的畫面（`settings-ui.js`、`gmail.js`）用到的中文字串，在 `web/dist/i18n-en.js` 都還查得到。
 
 ### 3.5 settings-ui.js
 
-- Google 版保留自己的卡片：預設 AI（Gemini）狀態、Gmail 連線（Sign in with Google）、Canvas 模式。
+- Google 版保留自己的卡片：預設 AI（Gemini）狀態、Gmail 連線（Sign in with Google）。
 - 上游新增或改了跟平台無關的部分（備份與匯入、藏起不適用的功能、提醒文字）：移植過去。
 - 上游改的是「選 Claude／Gemini、貼 API key」的卡片：略過。
 
@@ -73,7 +75,7 @@
 
 - 功能介紹、功能表格：跟上游同步，但把「Claude」改成中性說法，安裝與部署段落保持 Google 版（Google AI Studio、`GEMINI_API_KEY`）。
 - 截圖不動（Google 版有自己的截圖）；上游加了新的截圖項目，在 PR 說明列出要補拍哪些。
-- `install/`：上游改了共用的安裝步驟（檢查清單、注意事項）就移植；Claude artifact 專屬的步驟留在 `claude-artifact.md`，不要搬進 Google 版的說明。
+- 安裝與部署段落是 Google 版自己的（Google AI Studio：Import from GitHub、Settings > Secrets 設 `GEMINI_API_KEY`、Publish），不要換成上游的 claude.ai 安裝方式。
 
 ## 4. 安全與隱私（一定要遵守）
 
@@ -81,6 +83,21 @@
 - `firebase-applet-config.json` 不要改、不要把內容貼進 PR 說明或 log。
 - 不加任何真實的個人資料。範例一律用虛構的公司（Orbit Payments、Northwind Data、Riverstone Bank、Lumen Retail）、`(02)0000-0000`、`@example.com`、「範例路」；不要用格式正確的身分證字號。
 - Gmail 只用唯讀權限（`gmail.readonly`），不要加寄信、刪信的權限。
+
+## 4.5 轉接層的避坑清單（摘自 Google 版 skill）
+
+移植 `server.js`、`web/runtime/`、`build-web.mjs` 時特別注意：
+
+- `package.json` 不要加 `"type": "module"`：`artifact/*.test.js` 用 CommonJS `require()`。`server.js` 用 CommonJS，build 腳本用 `.mjs`，瀏覽器模組用 ESM。
+- SSE 串流不要用 `req.destroyed` 判斷使用者離開（`express.json()` 讀完 body 就是 `true`），用 `res.on("close")` 加 `res.writableEnded`。
+- 錯誤分類：`402`（`prepayment credits are depleted`）要先於 `429` 判斷，regex 不要寫太寬。
+- 多輪對話（`turns.length > 1`）或串流一律用主模型，即使 `effort: "low"`；單輪 JSON 擷取和 `modelTier: "quick"` 才用快速模型。
+- `webSearch` 遇到 `429` 時拿掉搜尋工具重試一次，回 `sources: []` 和 `webSearchFallback: true`，非 JSON 回覆開頭加提醒。
+- 藏起不適用的卡片用元素 ID（例如 `document.getElementById("lc-sync-copy")?.closest(".card")`），不要比對中文標題；改寫 `<select>` 時寫原始中文 `<option>`，不要複製被 `i18n.js` 翻譯過的 `outerHTML`。
+- 保護識別字的 regex 要窄（`/「Claude[:：]/g`，不是 `/Claude[:：]/g`），`index.html`、`app.js`、`i18n-en.js` 三個檔案套用同一組轉換，中英文 key 才對得上。
+- Gmail 的 access token 只放記憶體，不寫進 `localStorage`／`sessionStorage`。
+- 語音辨識 `onerror` 時先送 `state: "idle"` 再 reject。
+- 跟 app 無關的 skill 放 `docs/skills/`，不要放 `skills/`（測試會檢查 `skills/` 跟 `artifact/skills.js` 一致）。
 
 ## 5. 驗收
 
@@ -93,7 +110,7 @@ npm run lint      # 語法檢查
 npm run build     # 產生 web/dist/
 ```
 
-再做第 3.3、3.4 節的檢查。
+再做第 3.3、3.4 節的檢查。可以的話，照 Google 版 skill 的「四層驗證」實際呼叫 `/api/ai/status`、`/api/ai/generate`（需要 `GEMINI_API_KEY`，CI 裡沒有就略過並寫在 PR 說明）。
 
 ## 6. 不要做的事
 
