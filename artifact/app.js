@@ -1941,9 +1941,10 @@ ${lines}
   }
 
 
-  // ───────── 匯出與匯入全部資料 ─────────
+  // ───────── 匯出全部資料 ─────────
   // 格式跟網頁版、Google 版的「備份資料」一樣：{ app, version, exportedAt, docs: { "集合/id": 資料 } }，
   // 所以匯出的檔案可以直接在那邊匯入。lcinbox、shareinbox 是暫存收件匣，不匯出。
+  // 這裡不做匯入：要把備份寫回 artifact，交給 Claude 用 artifact 資料庫工具處理。
   const BACKUP_COLS = ["apps", "briefs", "fits", "jobs", "lcdaily", "leetcode", "practice", "preps", "retros", "reviews", "skills", "tracker", "wins"];
   const BACKUP_DOCS = ["config/plan", "config/resume", "config/settings"];
   async function exportAllData() {
@@ -1987,35 +1988,6 @@ ${lines}
     } finally {
       btn.disabled = false;
     }
-  }
-  async function importBackup(e) {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    const st = $("bk-status");
-    if (!f) return;
-    if (!S.db) return (st.textContent = tr("這個畫面讀不到資料庫。"));
-    let docs;
-    try {
-      docs = JSON.parse(await f.text())?.docs;
-    } catch {}
-    if (!docs || typeof docs !== "object") return (st.textContent = tr("這不是職涯秘書的備份檔。"));
-    const allowed = new Set([...BACKUP_COLS, "config"]);
-    const rows = Object.entries(docs).filter(([p, d]) => /^[a-z]+\/[^/]+$/.test(p) && allowed.has(p.split("/")[0]) && (!p.startsWith("config/") || BACKUP_DOCS.includes(p)) && d && typeof d === "object");
-    if (!rows.length) return (st.textContent = tr("這個檔案裡沒有可以匯入的資料。"));
-    if (!confirm(tr("要匯入 {0} 筆資料嗎？同一筆的資料會被檔案裡的版本覆蓋。", [rows.length]))) return;
-    st.textContent = tr("正在匯入…");
-    let n = 0;
-    for (const [p, d] of rows) {
-      try {
-        await S.db.doc(p).set(d);
-        n++;
-      } catch (err) {
-        console.warn("匯入失敗", p, err);
-      }
-    }
-    const msg = n === rows.length ? tr("匯入了 {0} 筆資料。", [n]) : tr("匯入了 {0} 筆，{1} 筆失敗。", [n, rows.length - n]);
-    // 設定、履歷、計畫只在打開頁面時讀一次，要重新打開才看得到
-    st.textContent = BACKUP_DOCS.some((p) => docs[p]) ? msg + tr("重新打開這個頁面就會看到匯入的設定和履歷。") : msg;
   }
 
   // ───────── 我的求職檔案：履歷、想找的工作、摘要 ─────────
@@ -4135,7 +4107,6 @@ ${chunk}`, { images: i === 0 ? images : [], source: "以前的面試紀錄" })).
 
   $("st-form").addEventListener("submit", saveSettings);
   $("bk-export").addEventListener("click", exportBackup);
-  $("bk-import").addEventListener("change", importBackup);
   $("pii-save").addEventListener("click", () => savePii().catch(() => ($("pii-status").textContent = "儲存失敗，請再試一次。")));
   $("pii-suggest").addEventListener("click", suggestPii);
   for (const id of ["pii-try", "pii-names", "pii-terms"]) $(id).addEventListener("input", piiTry);
