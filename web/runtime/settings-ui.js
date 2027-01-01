@@ -122,4 +122,6 @@ function hideArtifactOnly() {
   }
   $("ci-links")?.parentElement?.classList.add("hidden");
   $("ls-chrome")?.closest("div[style]")?.classList.add("hidden");
+  // artifact 的「匯出與匯入資料」卡片：網頁版有自己的「備份資料」，格式一樣，不要出現兩份
+  $("bk-card")?.classList.add("hidden");
 }

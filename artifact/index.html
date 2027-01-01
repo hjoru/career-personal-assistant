@@ -1089,6 +1089,12 @@ details summary{cursor:pointer}
       <p class="cap" style="margin-top:10px">試算表必須是原生 Google 試算表：在雲端硬碟打開 weekly_plan.xlsx →「檔案 → 另存為 Google 試算表」，再貼上新檔的連結。</p>
       <div class="row"><button class="btn pri" type="submit">儲存設定</button><span class="cap" id="st-status" style="margin:0"></span></div>
     </form>
+    <div class="card sec" id="bk-card">
+      <div class="card-head"><span class="tile t3" aria-hidden="true">⇅</span><div><h2>匯出與匯入資料</h2><p class="cap">把這裡的所有資料下載成一個 JSON 檔：履歷、設定、職缺與分析、機會追蹤、模擬演練、戰績、復盤、每週追蹤和 LeetCode 紀錄。</p></div></div>
+      <p class="cap" style="margin:0 0 10px">可以當備份，也可以搬到網頁版或 Google 版：在那邊的「我的檔案 → 備份資料 → 匯入備份」選這個檔案。附件的原始檔（戰績的圖片、PDF）不會包含在內。</p>
+      <p class="cap" style="margin:0 0 10px"><b>檔案裡有你的履歷和所有紀錄，請存在安全的地方，不要分享。</b></p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" type="button" id="bk-export">匯出全部資料</button><label class="btn" for="bk-import" style="cursor:pointer">匯入資料</label><input type="file" id="bk-import" hidden accept=".json,application/json"><span class="cap" id="bk-status" style="margin:0"></span></div>
+    </div>
   </section>
 </main>
 
