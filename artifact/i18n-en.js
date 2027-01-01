@@ -1341,6 +1341,9 @@ window.JH_EN = {
   "沒有找到新的名字，可以自己加。": "No new names found. You can add them yourself.",
   "加了 {0} 個，請檢查一下再按儲存：{1}": "Added {0}. Check them, then press Save: {1}",
   // ── export / import all data ──
+  "整理好 {0} 筆資料，請在跳出的視窗按確認儲存。": "{0} records ready. Confirm in the dialog to save the file.",
+  "已取消，沒有儲存檔案。": "Cancelled. No file was saved.",
+  "這個 App 不能存檔，請改用電腦的瀏覽器打開。": "This app can't save files. Open the page in a desktop browser.",
   "匯出與匯入資料": "Export and import data",
   "把這裡的所有資料下載成一個 JSON 檔：履歷、設定、職缺與分析、機會追蹤、模擬演練、戰績、復盤、每週追蹤和 LeetCode 紀錄。": "Download everything here as one JSON file: résumé, settings, roles and analyses, pipeline, practice sessions, wins, retros, weekly tracker and LeetCode history.",
   "可以當備份，也可以搬到網頁版或 Google 版：在那邊的「我的檔案 → 備份資料 → 匯入備份」選這個檔案。附件的原始檔（戰績的圖片、PDF）不會包含在內。": "Use it as a backup, or move to the web or Google version: there, open My Profile → Back up data → Import backup and pick this file. Attachment files (images and PDFs on wins) are not included.",

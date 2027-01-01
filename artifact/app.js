@@ -63,7 +63,7 @@
   }
 
   const S = {
-    db: null, mcp: null, sample: null, tts: null, dict: null, assets: null,
+    db: null, mcp: null, sample: null, tts: null, dict: null, assets: null, downloads: null,
     settings: {}, settingsLoaded: false,
     jobs: [], apps: [], briefs: {}, preps: {}, practice: [], reviews: {}, skills: {},
     weeks: [], sheetWeeks: [], track: [], weeksSource: "sheet", weeksState: "idle", weeksError: "",
@@ -189,8 +189,8 @@ Output language: the user is using the English interface. Write every human-read
   async function boot() {
     route();
     renderAll();
-    [S.db, S.mcp, S.sample, S.tts, S.dict, S.assets] = await Promise.all(
-      ["db", "mcp", "sample", "tts", "dictation", "assets"].map((c) => window.claude?.use?.(c).catch(() => null) ?? Promise.resolve(null)),
+    [S.db, S.mcp, S.sample, S.tts, S.dict, S.assets, S.downloads] = await Promise.all(
+      ["db", "mcp", "sample", "tts", "dictation", "assets", "downloads"].map((c) => window.claude?.use?.(c).catch(() => null) ?? Promise.resolve(null)),
     );
     // 套用「我的檔案」選的模型：包一層，每次呼叫都帶上等級／模型；各功能自己指定的設定優先
     if (S.sample) {
@@ -1965,16 +1965,25 @@ ${lines}
     st.textContent = tr("正在整理資料…");
     try {
       const data = await exportAllData();
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-      a.download = `career-assistant-backup-${JH.today()}.json`;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      st.textContent = tr("匯出了 {0} 筆資料。", [Object.keys(data.docs).length]);
+      const n = Object.keys(data.docs).length;
+      const filename = `career-assistant-backup-${JH.today()}.json`;
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      if (S.downloads) {
+        // claude.ai artifact 不能直接下載，要透過 downloads 能力，會先跳出確認
+        st.textContent = tr("整理好 {0} 筆資料，請在跳出的視窗按確認儲存。", [n]);
+        await S.downloads.save({ filename, data: blob });
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
+      st.textContent = tr("匯出了 {0} 筆資料。", [n]);
     } catch (e) {
-      st.textContent = tr("匯出失敗：{0}", [e?.message || e?.code || e]);
+      st.textContent = e?.code === "declined" ? tr("已取消，沒有儲存檔案。") : e?.code === "host_unavailable" ? tr("這個 App 不能存檔，請改用電腦的瀏覽器打開。") : tr("匯出失敗：{0}", [e?.message || e?.code || e]);
     } finally {
       btn.disabled = false;
     }

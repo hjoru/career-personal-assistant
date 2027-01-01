@@ -2,6 +2,7 @@
   "assets": {},
   "db": { "rules": [{ "path": "", "read": "owner", "write": "owner" }] },
   "dictation": {},
+  "downloads": true,
   "mcp": {
     "servers": [
       { "server": "Gmail", "tools": ["search_threads", "get_thread"] },
